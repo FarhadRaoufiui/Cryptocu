@@ -15,11 +15,13 @@ from forecast import calibrate, forecast
 from news import available_sources, combine, fetch_news, news_summary
 from trendlines import detect, points_for_chart
 from daily_strategy import analyze_daily, backtest as daily_backtest
-from signal_engine import analyze
-from wallex_client import RES_SECONDS, VALID_RESOLUTIONS, get_candles, get_symbols
+from upside import screen as upside_screen
+from signal_engine import analyze, parse_params
+from wallex_client import RES_SECONDS, VALID_RESOLUTIONS, get_candles, get_markets, get_symbols
 
 app = Flask(__name__)
 _cache = {"symbols": None, "at": 0}
+_upside_cache = {"key": None, "at": 0, "data": None}
 
 
 def res_arg():
@@ -78,8 +80,9 @@ def api_analyze():
         known = symbols()
         if sym not in known:
             return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        params = parse_params(request.args)
         candles = get_candles(sym, res, count=400)
-        out = analyze(candles)
+        out = analyze(candles, params)
     except ValueError as e:
         return jsonify({"error": str(e)}), 422
     except (requests.RequestException, RuntimeError):
@@ -87,6 +90,42 @@ def api_analyze():
     out["symbol"] = sym
     out["name"] = known[sym]["fa"]
     return jsonify(out)
+
+
+from upside import HORIZONS
+
+_DRIFTS = ("trend", "none")
+_FILTERS = ("strict", "any")
+
+
+@app.get("/api/upside")
+def api_upside():
+    """Coins likely to rise over the chosen horizon (1, 3, 7 or 14 days): Ichimoku-bullish
+    with a measured backtest edge at that horizon, ranked by volatility-based potential.
+    Takes ~15s (candles for every USDT market), so results are cached for 5 minutes per setting."""
+    drift = request.args.get("drift", "trend")
+    if drift not in _DRIFTS:
+        return jsonify({"error": "مبنای پیش‌بینی نامعتبر است."}), 400
+    filt = request.args.get("filter", "strict")
+    if filt not in _FILTERS:
+        return jsonify({"error": "نوع غربال نامعتبر است."}), 400
+    try:
+        days = int(request.args.get("days", 7))
+        limit = max(1, min(50, int(request.args.get("limit", 20))))
+    except ValueError:
+        return jsonify({"error": "پارامتر عددی نامعتبر است."}), 400
+    if days not in HORIZONS:
+        return jsonify({"error": "مدت زمان باید ۱، ۳، ۷ یا ۱۴ روز باشد."}), 400
+    key = (drift, days)
+    try:
+        if _upside_cache["key"] != key or time.time() - _upside_cache["at"] > 300:
+            rows, skipped, errors = upside_screen(get_markets(), drift=drift, days=days, strict=(filt == "strict"))
+            _upside_cache.update(key=key, at=time.time(), data=(rows, skipped, errors))
+        rows, skipped, errors = _upside_cache["data"]
+    except requests.RequestException:
+        return jsonify({"error": "دریافت قیمت‌ها از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+    return jsonify({"drift": drift, "days": days, "filter": filt, "horizons": list(HORIZONS), "total": len(rows),
+                    "screened": len(rows) + skipped, "errors": errors, "rows": rows[:limit]})
 
 
 @app.get("/api/daily-strategy")
@@ -214,7 +253,8 @@ def api_analyze_news():
         known = symbols()
         if sym not in known:
             return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
-        out = analyze(get_candles(sym, res, count=400))
+        params = parse_params(request.args)
+        out = analyze(get_candles(sym, res, count=400), params)
     except ValueError as e:
         return jsonify({"error": str(e)}), 422
     except (requests.RequestException, RuntimeError):

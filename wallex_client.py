@@ -9,11 +9,16 @@ RES_SECONDS = {"1": 60, "15": 900, "60": 3600, "240": 14400, "480": 28800,
                 "720": 43200, "1D": 86400, "2D": 172800, "3D": 259200}
 
 
-def get_symbols(timeout=30):
-    """Return {symbol: {"base":..., "quote":..., "fa":...}} for all Wallex markets."""
+def get_markets(timeout=30):
+    """Return the raw {symbol: {...}} map from the Wallex markets endpoint (includes stats)."""
     r = requests.get(f"{BASE_URL}/v1/markets", timeout=timeout)
     r.raise_for_status()
-    syms = r.json()["result"]["symbols"]
+    return r.json()["result"]["symbols"]
+
+
+def get_symbols(timeout=30):
+    """Return {symbol: {"base":..., "quote":..., "fa":...}} for all Wallex markets."""
+    syms = get_markets(timeout)
     return {k: {"base": v["baseAsset"], "quote": v["quoteAsset"], "fa": v.get("faBaseAsset", ""),
                 "en": v.get("enBaseAsset", "")}
             for k, v in syms.items()}

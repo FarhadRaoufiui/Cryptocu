@@ -1,0 +1,93 @@
+"""Screen many coins for potential upside over a chosen horizon (1, 3, 7 or 14 days).
+
+For every coin it compares the target to today's price using:
+  - Ichimoku verdict + its historical hit rate at the same horizon (signal_engine)
+  - a volatility-based range (forecast.py): p90 / p50 / p10 at that day,
+    computed with an optional daily drift (trend following)
+
+A coin is only ranked when the Ichimoku verdict is bullish and the signal
+showed an edge at this horizon on its own history; everything else is skipped.
+This is a screen on past behaviour, not a promise of profit.
+"""
+from concurrent.futures import ThreadPoolExecutor
+
+from forecast import forecast
+from signal_engine import analyze, verdict_probability
+from wallex_client import get_candles
+
+HORIZONS = (1, 3, 7, 14)        # days
+MIN_CANDLES = 200               # forecast needs ~90 days of volatility history
+MAX_HORIZON = max(HORIZONS)
+# forecast() uses a 90-day return window; horizon must fit inside it.
+
+
+def drift_pct(closes, days, period):
+    """Average daily return over the last max(days, 2*period) candles."""
+    start = max(0, len(closes) - 1 - max(days, 2 * period))
+    seg = closes[start:]
+    return sum(seg[i] / seg[i - 1] - 1 for i in range(1, len(seg))) / max(1, len(seg) - 1)
+
+
+def screen_one(symbol, base, fa, candles, days=7, drift="trend", strict=True):
+    """Add forecast-derived fields to the Ichimoku analysis, or return None."""
+    closes = [c["c"] for c in candles]
+    if len(candles) < MIN_CANDLES:
+        return None
+    out = analyze(candles)
+    prob = verdict_probability(candles, horizon=days)
+    if prob["probability_up_pct"] is None:
+        return None
+    if out["verdict"] != "bullish" or out["abstain"]:
+        return None
+    hist = prob["probability_up_pct"] / 100
+    if strict and hist <= 0.5:
+        return None  # strict mode: the signal had no edge on this coin's own history
+
+    # forecast() only gives a symmetric, zero-drift spread (p90 and p10 sit about
+    # equally far from p50). To express a trend, shift the whole band up by the
+    # recent daily drift times the horizon; with drift "none" the band is left as is.
+    d = drift_pct(closes, days, 5) if drift == "trend" else 0.0
+    b = forecast(closes, horizon=MAX_HORIZON)[days - 1]
+    shift = 1 + d * days
+    p90, p50, p10 = b["p90"] * shift, b["p50"] * shift, b["p10"] * shift
+    price = closes[-1]
+    return {
+        "symbol": symbol, "base": base, "fa": fa, "price": price, "days": days,
+        "verdict": out["verdict"], "score": out["score"],
+        "hist_up_pct": prob["probability_up_pct"], "hist_n": prob["n"],
+        "upside_p90_pct": 100 * (p90 / price - 1),
+        "expected_pct": 100 * (p50 / price - 1),
+        "downside_p10_pct": 100 * (p10 / price - 1),
+        # historical chance of a rise at this horizon times the upside still
+        # available to p90; zero when even the p90 band sits below today's price
+        "potential": hist * max(0.0, p90 / price - 1),
+    }
+
+
+def screen(markets, fetch=None, n_workers=8, days=7, drift="trend", strict=True):
+    """Screen USDT markets. `fetch(symbol)` returns candles (default Wallex).
+
+    Returns (rows sorted by potential descending, skipped_count, error_count).
+    """
+    fetch = fetch or (lambda s: get_candles(s, "1D", count=250))
+    coins = [(sym, m.get("baseAsset", ""), m.get("faBaseAsset", ""))
+             for sym, m in markets.items() if m.get("quoteAsset") == "USDT"]
+
+    def work(item):
+        sym, base, fa = item
+        try:
+            return screen_one(sym, base, fa, fetch(sym), days, drift, strict) or "skip"
+        except (ValueError, RuntimeError, KeyError, IndexError, TypeError):
+            return "error"
+
+    rows, skipped, errors = [], 0, 0
+    with ThreadPoolExecutor(max_workers=n_workers) as pool:
+        for res in pool.map(work, coins):
+            if res == "error":
+                errors += 1
+            elif res == "skip":
+                skipped += 1
+            else:
+                rows.append(res)
+    rows.sort(key=lambda r: r["potential"], reverse=True)
+    return rows, skipped, errors

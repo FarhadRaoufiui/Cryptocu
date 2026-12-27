@@ -14,6 +14,7 @@
   .opts label { display:flex; align-items:center; gap:6px; cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
   .opts input { flex:none; width:16px; height:16px; margin:0; accent-color:#3b82f6; }
   .opts .all { border-style:dashed; }
+  .opts input[type=number] { width:72px; height:auto; padding:4px 8px; font-size:14px; }
   #sections { display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:14px; align-items:start; }
   .sec { min-width:0; }
   .sec.wide { grid-column:1 / -1; }
@@ -61,6 +62,20 @@
   .tag.s1 { background:rgba(34,197,94,.15); color:var(--up); }
   .tag.s-1 { background:rgba(239,68,68,.15); color:var(--down); }
   .tag.s0 { background:rgba(139,149,169,.15); color:var(--mut); }
+  .tabbar { margin-bottom:18px; }
+  .tab { cursor:pointer; border:1px solid transparent; }
+  .tab.active { border-color:var(--line); }
+  #upsidePanel select { padding:6px 8px; font-size:14px; }
+  #upsidePanel .opts label { padding:6px 10px; }
+  .gtable { width:100%; border-collapse:collapse; font-size:14px; }
+  .gtable th { color:var(--mut); font-weight:normal; text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); font-size:12px; }
+  .gtable td { padding:7px 8px; border-bottom:1px solid var(--line); }
+  .gtable tr:last-child td { border-bottom:0; }
+  .gtable .num { direction:ltr; text-align:left; }
+  .gtable th.num { text-align:left; }
+  .gtable a { color:var(--txt); text-decoration:none; }
+  .gtable a:hover { text-decoration:underline; }
+  .up { color:var(--up); } .down { color:var(--down); }
 </style>
 </head>
 <body>
@@ -68,6 +83,12 @@
   <h1>تحلیل یکجا: ایچیموکو، اخبار، الگوها، پیش‌بینی و خطوط روند</h1>
   <div class="sub">داده‌ی زنده از والکس · نماد را وارد کنید، مثلاً BTC یا XAUT · گزینه‌های مورد نظر را تیک بزن</div>
 
+  <div class="tabs tabbar">
+    <button type="button" class="tab active" data-tab="analysis">تحلیل ارز</button>
+    <button type="button" class="tab" data-tab="upside">سودآورهای آینده</button>
+  </div>
+
+  <div id="analysisTab">
   <form id="f">
     <input id="q" list="syms" placeholder="BTC را وارد کن و Enter بزن" autocomplete="off" autofocus>
     <datalist id="syms"></datalist>
@@ -96,6 +117,14 @@
     <label><input type="checkbox" name="opt" value="tl"> خط روند و کانال</label>
   </div>
 
+  <div id="ichOpts" class="opts">
+    <label>تنکان (Tenkan): <input type="number" name="tenkan" value="9" min="2" max="100"></label>
+    <label>کیجون (Kijun): <input type="number" name="kijun" value="26" min="3" max="150"></label>
+    <label>سنکو B (Senkou B): <input type="number" name="senkou_b" value="52" min="4" max="200"></label>
+    <label>جابه‌جایی (Shift): <input type="number" name="shift" value="26" min="1" max="100"></label>
+    <button type="button" id="ichReset" style="padding:8px 14px;font-size:13px">بازگشت به پیش‌فرض</button>
+  </div>
+
   <div id="newsOpts" class="opts" style="display:none">
     <label>تعداد خبر:
       <select id="newsCount" title="تعداد خبر">
@@ -117,6 +146,41 @@
   <div id="sections"></div>
 
   <p class="note">این ابزار فقط یک اندیکاتور (ایچیموکو روی کندل روزانه) را می‌خواند و پیش‌بینی قطعی نیست. نتیجه توصیه‌ی خرید یا فروش نیست.</p>
+  </div>
+
+  <div id="upsidePanel" style="display:none">
+    <div class="opts">
+      <label>مدت سودآوری:
+        <select id="uDays" title="افق زمانی">
+          <option value="1">۱ روز</option>
+          <option value="3">۳ روز</option>
+          <option value="7" selected>۷ روز</option>
+          <option value="14">۱۴ روز</option>
+        </select>
+      </label>
+      <label>مبنای پیش‌بینی:
+        <select id="uDrift" title="مبنا">
+          <option value="trend" selected>روند اخیر ادامه یابد (میانه بالاتر)</option>
+          <option value="none">بدون روند (فقط نوسان، میانه ≈ قیمت امروز)</option>
+        </select>
+      </label>
+      <label>نوع غربال:
+        <select id="uFilter" title="سخت‌گیرانه یا بدون شرط سابقه">
+          <option value="strict" selected>سخت‌گیرانه: فقط ارزهایی که حکم‌شان در گذشته هم لبه داشته (۰ تا چند ارز)</option>
+          <option value="any">همه‌ی صعودی‌ها، بدون شرط سابقه (چند ارز)</option>
+        </select>
+      </label>
+      <label>تعداد نمایش:
+        <select id="uLimit" title="تعداد ردیف‌ها">
+          <option value="10">۱۰</option>
+          <option value="20" selected>۲۰</option>
+          <option value="50">۵۰</option>
+        </select>
+      </label>
+      <button type="button" id="uRefresh" style="padding:8px 14px;font-size:13px">به‌روزرسانی</button>
+    </div>
+    <div id="upsideOut"></div>
+  </div>
 </main>
 
 <script>
@@ -165,17 +229,22 @@ function render(d, out) {
     sc.append(el("div", "warn", "⚠ قیمت " + d.cloud_distance_pct.toFixed(0) +
       "٪ از ابر ایچیموکو فاصله دارد؛ در داده‌های گذشته سیگنال جهتدار در این حالت قابل اعتماد نبوده، پس این حکم پیش‌بینی جهت نیست."));
   }
+  const p = d.params;
+  if (ichInputs().some(i => p[i.name] !== Number(i.defaultValue))) {
+    sc.append(el("div", "warn", "تنظیمات دلخواه: تنکان (Tenkan) " + p.tenkan + "، کیجون (Kijun) " + p.kijun + "، سنکو B (Senkou B) " + p.senkou_b +
+      "، جابه‌جایی (Shift) " + p.shift + ". آستانه‌ی فاصله از ابر فقط با تنظیمات پیش‌فرض سنجیده شده است."));
+  }
   out.append(sc);
 
   const lv = el("div", "card levels");
-  [["تنکان", d.levels.tenkan], ["کیجون", d.levels.kijun], ["لبه‌ی بالای ابر", d.levels.cloud_top], ["لبه‌ی پایین ابر", d.levels.cloud_bottom]]
+  [["تنکان (Tenkan)", d.levels.tenkan], ["کیجون (Kijun)", d.levels.kijun], ["لبه‌ی بالای ابر (Kumo)", d.levels.cloud_top], ["لبه‌ی پایین ابر (Kumo)", d.levels.cloud_bottom]]
     .forEach(([k, v]) => { const x = el("div", "", k + ": "); x.append(el("b", "", fmt(v))); lv.append(x); });
   out.append(lv);
 
   const ch = el("div", "card");
   const cv = el("canvas"); ch.append(cv);
   const lg = el("div", "legend");
-  [["قیمت", "#e6eaf2"], ["تنکان", "#38bdf8"], ["کیجون", "#f472b6"], ["ابر", "#22c55e"]].forEach(([k, c]) => {
+  [["قیمت", "#e6eaf2"], ["تنکان (Tenkan)", "#38bdf8"], ["کیجون (Kijun)", "#f472b6"], ["ابر (Kumo)", "#22c55e"]].forEach(([k, c]) => {
     const s = el("span", "", "● " + k); s.style.color = c; lg.append(s);
   });
   ch.append(lg); out.append(ch);
@@ -500,13 +569,24 @@ const OPTS = {
 };
 
 const optBoxes = () => [...document.querySelectorAll("input[name=opt]")];
-$("all").addEventListener("change", (e) => optBoxes().forEach(b => b.checked = e.target.checked));
+$("all").addEventListener("change", (e) => { optBoxes().forEach(b => b.checked = e.target.checked); syncNewsOpts(); });
 optBoxes().forEach(b => b.addEventListener("change", () => {
   $("all").checked = optBoxes().every(x => x.checked);
   syncNewsOpts();
 }));
 
 const selected = [];   // chosen coins, e.g. ["BTC", "XAUT"]
+
+const ichInputs = () => [...document.querySelectorAll("#ichOpts input")];
+const ichQuery = () => ichInputs().map(i => "&" + i.name + "=" + encodeURIComponent(i.value)).join("");
+$("ichReset").addEventListener("click", () => ichInputs().forEach(i => i.value = i.defaultValue));
+$("all").addEventListener("change", syncIchOpts);
+optBoxes().forEach(b => b.addEventListener("change", syncIchOpts));
+
+function syncIchOpts() {
+  const on = optBoxes().some(b => (b.value === "ich" || b.value === "news") && b.checked);
+  $("ichOpts").style.display = on ? "flex" : "none";
+}
 
 function syncNewsOpts() {
   const on = optBoxes().some(b => b.value === "news" && b.checked);
@@ -635,6 +715,7 @@ $("f").addEventListener("submit", async (e) => {
       jobs.push((async () => {
         try {
           let url = cfg.url + "?symbol=" + encodeURIComponent(coin + "USDT") + "&resolution=" + encodeURIComponent(tf);
+          if (key === "ich" || key === "news") url += ichQuery();
           if (key === "news") {
             url += "&news_count=" + encodeURIComponent($("newsCount").value);
             const srcs = [...document.querySelectorAll("#newsSources input[data-src]:checked")].map(b => b.value);
@@ -654,6 +735,85 @@ $("f").addEventListener("submit", async (e) => {
   await Promise.all(jobs);
   $("go").disabled = false;
 });
+
+function fmtVol(v) {
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+  return v.toFixed(0);
+}
+function pct(v) { return v === null || v === undefined ? "—" : (v > 0 ? "+" : "") + v.toFixed(1) + "٪"; }
+
+async function loadUpside() {
+  const out = $("upsideOut");
+  const busy = el("div", "card", "در حال بررسی همه‌ی ارزهای والکس (حدود ۱۵ ثانیه)…");
+  out.replaceChildren(busy);
+  const q = new URLSearchParams({ days: $("uDays").value, drift: $("uDrift").value, filter: $("uFilter").value, limit: $("uLimit").value });
+  let r, d;
+  try { r = await fetch("/api/upside?" + q); d = await r.json(); }
+  catch { out.replaceChildren(el("div", "card err", "ارتباط با برنامه برقرار نشد.")); return; }
+  if (!r.ok) { out.replaceChildren(el("div", "card err", d.error || "خطا")); return; }
+
+  const card = el("div", "card");
+  const title = el("div", "", "ارزهایی با بیشترین احتمال سود در " + d.days + " روز آینده (" + d.rows.length + " از " + d.total + " ارزِ واجد شرط)");
+  title.style.marginBottom = "8px";
+  card.append(title);
+  if (!d.rows.length) {
+    card.append(el("div", "note", "امروز هیچ ارزی همه‌ی شرط‌ها را ندارد (حکم ایچیموکو صعودی و سابقه‌ی برنده‌ی همین حکم روی خود آن ارز)."));
+  } else {
+    const table = el("table", "gtable");
+    const head = el("tr");
+    ["#", "ارز", "قیمت (USDT)", "امتیاز ایچیموکو", "سابقه‌ی صعود (" + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", ""].forEach((h, k) => {
+      head.append(el("th", k >= 2 && k <= 8 ? "num" : "", h));
+    });
+    table.append(head);
+    d.rows.forEach((x, k) => {
+      const tr = el("tr");
+      tr.append(el("td", "num", String(k + 1)));
+      const name = el("td", "");
+      const a = el("a", "", x.symbol.replace(/USDT$/, "") + (x.fa ? " · " + x.fa : ""));
+      a.href = "#"; a.addEventListener("click", (ev) => { ev.preventDefault(); analyzeFromUpside(x.base); });
+      name.append(a); tr.append(name);
+      tr.append(el("td", "num", fmt(x.price)));
+      tr.append(el("td", "num", x.score + " از 6"));
+      tr.append(el("td", "num", x.hist_up_pct.toFixed(0) + "٪ (" + x.hist_n + " نمونه)" +
+        ($("uFilter").value === "any" && x.hist_up_pct <= 50 ? " · بدون لبه" : "")));
+      const cls = (v) => v > 0 ? "num up" : v < 0 ? "num down" : "num";
+      tr.append(el("td", cls(x.upside_p90_pct), pct(x.upside_p90_pct)));
+      tr.append(el("td", cls(x.expected_pct), pct(x.expected_pct)));
+      tr.append(el("td", cls(x.downside_p10_pct), pct(x.downside_p10_pct)));
+      tr.append(el("td", "num", (x.potential * 100).toFixed(0)));
+      const act = el("td", "");
+      const btn = el("button", "", "تحلیل");
+      btn.type = "button"; btn.style.cssText = "padding:4px 12px;font-size:12px;";
+      btn.addEventListener("click", () => analyzeFromUpside(x.base));
+      act.append(btn); tr.append(act);
+      table.append(tr);
+    });
+    card.append(table);
+  }
+  card.append(el("p", "note", "روش: مدت سودآوری را انتخاب کنید (پیش‌فرض ۷ روز). برای هر ارز حکم ایچیموکو (کندل روزانه) محاسبه می‌شود؛ فقط ارزهایی می‌مانند که حکمشان صعودی است، قیمت خیلی از ابر دور نیست، و همین حکم در گذشته‌ی خود آن ارز، در همان افق زمانی انتخابی، بیشتر وقت‌ها (بیش از ۵۰٪) به صعود منتهی شده. بعد بازه‌ی همان تعداد روز از نوسان اخیر ارز تخمین زده می‌شود؛ در حالت «روند ادامه یابد» کل بازه به اندازه‌ی روند اخیر ارز جابه‌جا می‌شود، و در حالت «بدون روند» بازه فقط نوسان را نشان می‌دهد و می‌تواند پایین‌تر یا بالاتر از قیمت امروز باشد. «پتانسیل» = احتمال سابقه‌ای × درصد فاصله‌ی سقف محتمل از قیمت امروز؛ اگر سقف زیر قیمت امروز باشد صفر حساب می‌شود. در حالت «همه‌ی صعودی‌ها» شرط سابقه برداشته می‌شود، پس ارزهایی هم می‌آیند که حکم‌شان در گذشته لبه نداشته است؛ این‌ها صرفاً بر اساس نوسان و روند اخیر رتبه‌بندی می‌شوند و قابل‌اعتمادتر نیستند. " +
+    "این یک غربال آماری روی داده‌ی گذشته است، نه پیش‌بینی قطعی؛ ارزهای کوچک نوسان بیشتری دارند و ممکن است سقف محتمل محقق نشود. " +
+    "در این اجرا " + d.screened + " ارز بررسی شد؛ " + d.errors + " ارز داده‌ی کافی یا معتبر نداشت."));
+  out.replaceChildren(card);
+}
+
+function analyzeFromUpside(base) {
+  showTab("analysis");
+  if (!selected.includes(base)) { selected.push(base); renderChips(); }
+  $("f").requestSubmit();
+}
+
+const tabs = [...document.querySelectorAll(".tab")];
+function showTab(name) {
+  tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  $("analysisTab").style.display = name === "analysis" ? "" : "none";
+  $("upsidePanel").style.display = name === "upside" ? "" : "none";
+  if (name === "upside") loadUpside();
+}
+tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+["uDays", "uDrift", "uFilter", "uLimit"].forEach(id => $(id).addEventListener("change", loadUpside));
+$("uRefresh").addEventListener("click", loadUpside);
 </script>
 </body>
 </html>

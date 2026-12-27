@@ -72,6 +72,8 @@
   .tabbar { margin-bottom:18px; }
   .tab { cursor:pointer; border:1px solid transparent; }
   .tab.active { border-color:var(--line); }
+  .apitab { background:transparent; color:var(--mut); border:1px solid transparent; border-radius:10px 10px 0 0; padding:10px 16px; font-size:14px; text-decoration:none; margin-inline-start:auto; }
+  .apitab:hover { color:var(--txt); border-color:var(--line); }
   #upsidePanel select, #downsidePanel select { padding:6px 8px; font-size:14px; }
   #downsidePanel .opts label, #upsidePanel .opts label { padding:6px 10px; }
   .gtable { width:100%; border-collapse:collapse; font-size:14px; }
@@ -111,6 +113,7 @@
     <button type="button" class="tab" data-tab="upside">سودآورهای آینده</button>
     <button type="button" class="tab" data-tab="downside">زیان‌آورهای آینده</button>
     <button type="button" class="tab" data-tab="portfolio">سبد خرید</button>
+    <a class="apitab" href="/docs" target="_blank" rel="noopener">مستندات API</a>
   </div>
 
   <div id="analysisTab">

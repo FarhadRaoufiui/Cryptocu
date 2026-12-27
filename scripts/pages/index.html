@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0e16">
+<meta name="description" content="ابزار تحلیل بازار والکس: ایچیموکو، اخبار، الگوها، پیش‌بینی و غربال سودآورها و زیان‌آورها با داده‌ی عمومی والکس.">
+<title>تحلیل بازار والکس</title>
+<style>
+  :root {
+    --bg:#0a0e16; --card:#121926; --card2:#18212f; --txt:#e9edf5; --mut:#8c98ad; --line:#222d41;
+    --up:#34d399; --down:#fb7185; --mid:#fbbf24; --acc:#7c9cff; --acc2:#5b7cf0;
+    --r:16px; --r-sm:11px;
+  }
+  @font-face {
+    font-family:'BYekan';
+    src:url('static/fonts/BYekan.woff') format('woff'),
+        url('static/fonts/BYekan.ttf') format('truetype');
+    font-weight:normal; font-style:normal; font-display:swap;
+  }
+  * { box-sizing:border-box; }
+  html { color-scheme:dark; }
+  body { margin:0; color:var(--txt); font-family:'BYekan', Tahoma, "Segoe UI", sans-serif; line-height:1.8; min-height:100vh;
+    background:radial-gradient(900px 460px at 85% -120px, rgba(124,156,255,.14), transparent 70%), var(--bg); }
+  :focus-visible { outline:2px solid var(--acc); outline-offset:3px; }
+  a { color:inherit; }
+  main { max-width:960px; margin:0 auto; padding:24px 18px 72px; }
+
+  header { display:flex; align-items:center; gap:12px; }
+  .logo { width:42px; height:42px; border-radius:13px; display:grid; place-items:center; flex:none;
+    background:linear-gradient(145deg,var(--acc),#a78bfa); color:#0a0e16; }
+  .logo svg { width:22px; height:22px; }
+  .brand { font-size:17px; }
+  .gh { margin-inline-start:auto; font-size:13px; color:var(--mut); text-decoration:none; padding:8px 14px;
+    border:1px solid var(--line); border-radius:999px; white-space:nowrap; transition:color .15s, border-color .15s; }
+  .gh:hover { color:var(--txt); border-color:var(--acc); }
+
+  .hero { padding:64px 0 40px; max-width:680px; }
+  h1 { font-size:34px; line-height:1.5; margin:0 0 14px; font-weight:normal; }
+  .lead { color:var(--mut); font-size:16px; margin:0 0 28px; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; }
+  .btn { display:inline-block; padding:12px 22px; border-radius:var(--r-sm); text-decoration:none; font-size:15px;
+    background:var(--acc2); color:#fff; transition:filter .15s, transform .12s; }
+  .btn:hover { filter:brightness(1.1); }
+  .btn:active { transform:scale(.97); }
+  .btn.ghost { background:var(--card2); border:1px solid var(--line); color:var(--txt); }
+  .btn.ghost:hover { border-color:var(--acc); }
+
+  h2 { font-size:20px; font-weight:normal; margin:44px 0 16px; }
+  .tabs { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,200px), 1fr)); gap:12px; list-style:none; padding:0; margin:0; }
+  .tabs li { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; }
+  .tabs .ico { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:var(--card2); color:var(--acc); margin-bottom:12px; }
+  .tabs .ico svg { width:20px; height:20px; }
+  .tabs h3 { font-size:16px; font-weight:normal; margin:0 0 4px; }
+  .tabs p { margin:0; color:var(--mut); font-size:14px; }
+
+  .features { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,260px), 1fr)); gap:10px 28px; list-style:none; padding:0; margin:0; }
+  .features li { display:flex; gap:10px; font-size:15px; color:var(--txt); }
+  .features li::before { content:""; flex:none; width:6px; height:6px; margin-top:.7em; border-radius:50%; background:var(--acc); }
+
+  pre { direction:ltr; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:var(--r-sm);
+    padding:14px 16px; font-family:ui-monospace, Consolas, monospace; font-size:14px; color:var(--txt); overflow-x:auto; margin:0; }
+  .note { margin-top:44px; padding:16px 18px; border:1px solid var(--line); border-right:3px solid var(--mid); border-radius:var(--r-sm);
+    color:var(--mut); font-size:14px; }
+
+  footer { margin-top:48px; color:var(--mut); font-size:13px; display:flex; flex-wrap:wrap; gap:8px 18px; }
+  footer a { text-decoration:none; }
+  footer a:hover { color:var(--txt); }
+
+  @media (max-width:560px) {
+    main { padding:16px 14px 56px; }
+    .hero { padding:40px 0 28px; }
+    h1 { font-size:27px; }
+    .gh { display:none; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/></svg></div>
+    <span class="brand">تحلیل بازار والکس</span>
+    <a class="gh" href="https://github.com/Ershad95/Crypto">کد منبع</a>
+  </header>
+
+  <section class="hero">
+    <h1>تحلیل بازار ارزهای دیجیتال والکس، روی سیستم خودتان</h1>
+    <p class="lead">ایچیموکو، اخبار، الگوهای کندلی، پیش‌بینی ۷ روزه و غربال بازار با داده‌ی زنده‌ی عمومی والکس. نیازی به کلید API نیست.</p>
+    <div class="actions">
+      <a class="btn" href="api/">مستندات API</a>
+      <a class="btn ghost" href="openapi.json">فایل OpenAPI</a>
+    </div>
+  </section>
+
+  <h2>بخش‌های برنامه</h2>
+  <ul class="tabs">
+    <li>
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+      <h3>تحلیل ارز</h3>
+      <p>نمای صعودی، نزولی یا خنثی بر اساس ایچیموکو، همراه با اخبار، الگوهای کندلی، خطوط روند، پرایس‌اکشن و پیش‌بینی ۷ روزه.</p>
+    </li>
+    <li>
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
+      <h3>سودآورهای آینده</h3>
+      <p>غربال همه‌ی بازارها برای ارزهایی که احتمال رشد در افق انتخابی را دارند.</p>
+    </li>
+    <li>
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg></div>
+      <h3>زیان‌آورهای آینده</h3>
+      <p>همان غربال از سمت مقابل: ارزهایی که احتمال افت در افق انتخابی را دارند.</p>
+    </li>
+    <li>
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></div>
+      <h3>سبد خرید</h3>
+      <p>تبدیل یک بودجه‌ی مشخص به سه سبد تهاجمی، متعادل و کم‌ریسک، با رعایت حداقل سفارش و گام قیمت هر بازار.</p>
+    </li>
+  </ul>
+
+  <h2>امکانات</h2>
+  <ul class="features">
+    <li>پارامترهای ایچیموکو قابل تنظیم‌اند (تنکان، کیجون، سنکو B، جابه‌جایی)</li>
+    <li>اخبار از Google News و فیدهای RSS دلخواه</li>
+    <li>فیلترهای RSI و پرایس‌اکشن در غربال‌ها و سبد</li>
+    <li>نتایج ۵ تا ۱۰ دقیقه در حافظه کش می‌شوند</li>
+    <li>رابط کاربری کاملاً فارسی و واکنش‌گرا</li>
+  </ul>
+
+  <h2>اجرا روی سیستم خودتان</h2>
+  <pre>pip install -e .[dev]
+wallex-bot
+# سپس باز کنید: http://127.0.0.1:5000</pre>
+  <p class="note">این ابزار فقط آمار و نشانه‌های تحلیل تکنیکال تولید می‌کند و توصیه‌ی سرمایه‌گذاری نیست. این صفحه داده‌ی زنده نشان نمی‌دهد؛ برای دیدن نتایج، برنامه را روی سیستم خود اجرا کنید.</p>
+
+  <footer>
+    <a href="api/">مستندات API</a>
+    <a href="https://github.com/Ershad95/Crypto">GitHub</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -22,6 +22,7 @@ from wallex_client import RES_SECONDS, VALID_RESOLUTIONS, get_candles, get_marke
 app = Flask(__name__)
 _cache = {"symbols": None, "at": 0}
 _upside_cache = {"key": None, "at": 0, "data": None}
+_downside_cache = {"key": None, "at": 0, "data": None}
 
 
 def res_arg():
@@ -98,11 +99,7 @@ _DRIFTS = ("trend", "none")
 _FILTERS = ("strict", "any")
 
 
-@app.get("/api/upside")
-def api_upside():
-    """Coins likely to rise over the chosen horizon (1, 3, 7 or 14 days): Ichimoku-bullish
-    with a measured backtest edge at that horizon, ranked by volatility-based potential.
-    Takes ~15s (candles for every USDT market), so results are cached for 5 minutes per setting."""
+def _screen_response(direction, cache):
     drift = request.args.get("drift", "trend")
     if drift not in _DRIFTS:
         return jsonify({"error": "مبنای پیش‌بینی نامعتبر است."}), 400
@@ -116,16 +113,30 @@ def api_upside():
         return jsonify({"error": "پارامتر عددی نامعتبر است."}), 400
     if days not in HORIZONS:
         return jsonify({"error": "مدت زمان باید ۱، ۳، ۷ یا ۱۴ روز باشد."}), 400
-    key = (drift, days)
+    key = (drift, days, filt)
     try:
-        if _upside_cache["key"] != key or time.time() - _upside_cache["at"] > 300:
-            rows, skipped, errors = upside_screen(get_markets(), drift=drift, days=days, strict=(filt == "strict"))
-            _upside_cache.update(key=key, at=time.time(), data=(rows, skipped, errors))
-        rows, skipped, errors = _upside_cache["data"]
+        if cache["key"] != key or time.time() - cache["at"] > 300:
+            res = upside_screen(get_markets(), drift=drift, days=days, strict=(filt == "strict"), direction=direction)
+            cache.update(key=key, at=time.time(), data=res)
+        rows, skipped, errors = cache["data"]
     except requests.RequestException:
         return jsonify({"error": "دریافت قیمت‌ها از والکس ناموفق بود. دوباره تلاش کنید."}), 502
     return jsonify({"drift": drift, "days": days, "filter": filt, "horizons": list(HORIZONS), "total": len(rows),
                     "screened": len(rows) + skipped, "errors": errors, "rows": rows[:limit]})
+
+
+@app.get("/api/upside")
+def api_upside():
+    """Coins likely to rise over the chosen horizon (1, 3, 7 or 14 days): Ichimoku-bullish
+    with a measured backtest edge at that horizon, ranked by volatility-based potential.
+    Takes ~15s (candles for every USDT market), so results are cached for 5 minutes per setting."""
+    return _screen_response("up", _upside_cache)
+
+
+@app.get("/api/downside")
+def api_downside():
+    """Mirror of /api/upside: Ichimoku-bearish coins likely to fall over the chosen horizon."""
+    return _screen_response("down", _downside_cache)
 
 
 @app.get("/api/daily-strategy")

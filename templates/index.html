@@ -65,8 +65,8 @@
   .tabbar { margin-bottom:18px; }
   .tab { cursor:pointer; border:1px solid transparent; }
   .tab.active { border-color:var(--line); }
-  #upsidePanel select { padding:6px 8px; font-size:14px; }
-  #upsidePanel .opts label { padding:6px 10px; }
+  #upsidePanel select, #downsidePanel select { padding:6px 8px; font-size:14px; }
+  #downsidePanel .opts label, #upsidePanel .opts label { padding:6px 10px; }
   .gtable { width:100%; border-collapse:collapse; font-size:14px; }
   .gtable th { color:var(--mut); font-weight:normal; text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); font-size:12px; }
   .gtable td { padding:7px 8px; border-bottom:1px solid var(--line); }
@@ -86,6 +86,7 @@
   <div class="tabs tabbar">
     <button type="button" class="tab active" data-tab="analysis">تحلیل ارز</button>
     <button type="button" class="tab" data-tab="upside">سودآورهای آینده</button>
+    <button type="button" class="tab" data-tab="downside">زیان‌آورهای آینده</button>
   </div>
 
   <div id="analysisTab">
@@ -180,6 +181,39 @@
       <button type="button" id="uRefresh" style="padding:8px 14px;font-size:13px">به‌روزرسانی</button>
     </div>
     <div id="upsideOut"></div>
+  </div>
+  <div id="downsidePanel" style="display:none">
+    <div class="opts">
+      <label>مدت زیان‌آوری:
+        <select id="dDays" title="افق زمانی">
+          <option value="1">۱ روز</option>
+          <option value="3">۳ روز</option>
+          <option value="7" selected>۷ روز</option>
+          <option value="14">۱۴ روز</option>
+        </select>
+      </label>
+      <label>مبنای پیش‌بینی:
+        <select id="dDrift" title="مبنا">
+          <option value="trend" selected>روند اخیر ادامه یابد (میانه بالاتر)</option>
+          <option value="none">بدون روند (فقط نوسان، میانه ≈ قیمت امروز)</option>
+        </select>
+      </label>
+      <label>نوع غربال:
+        <select id="dFilter" title="سخت‌گیرانه یا بدون شرط سابقه">
+          <option value="strict" selected>سخت‌گیرانه: فقط ارزهایی که حکم‌شان در گذشته هم لبه داشته (۰ تا چند ارز)</option>
+          <option value="any">همه‌ی نزولی‌ها، بدون شرط سابقه (چند ارز)</option>
+        </select>
+      </label>
+      <label>تعداد نمایش:
+        <select id="dLimit" title="تعداد ردیف‌ها">
+          <option value="10">۱۰</option>
+          <option value="20" selected>۲۰</option>
+          <option value="50">۵۰</option>
+        </select>
+      </label>
+      <button type="button" id="dRefresh" style="padding:8px 14px;font-size:13px">به‌روزرسانی</button>
+    </div>
+    <div id="downsideOut"></div>
   </div>
 </main>
 
@@ -744,26 +778,27 @@ function fmtVol(v) {
 }
 function pct(v) { return v === null || v === undefined ? "—" : (v > 0 ? "+" : "") + v.toFixed(1) + "٪"; }
 
-async function loadUpside() {
-  const out = $("upsideOut");
+async function loadScreen(down) {
+  const P = down ? "d" : "u";
+  const out = $(down ? "downsideOut" : "upsideOut");
   const busy = el("div", "card", "در حال بررسی همه‌ی ارزهای والکس (حدود ۱۵ ثانیه)…");
   out.replaceChildren(busy);
-  const q = new URLSearchParams({ days: $("uDays").value, drift: $("uDrift").value, filter: $("uFilter").value, limit: $("uLimit").value });
+  const q = new URLSearchParams({ days: $(P + "Days").value, drift: $(P + "Drift").value, filter: $(P + "Filter").value, limit: $(P + "Limit").value });
   let r, d;
-  try { r = await fetch("/api/upside?" + q); d = await r.json(); }
+  try { r = await fetch((down ? "/api/downside?" : "/api/upside?") + q); d = await r.json(); }
   catch { out.replaceChildren(el("div", "card err", "ارتباط با برنامه برقرار نشد.")); return; }
   if (!r.ok) { out.replaceChildren(el("div", "card err", d.error || "خطا")); return; }
 
   const card = el("div", "card");
-  const title = el("div", "", "ارزهایی با بیشترین احتمال سود در " + d.days + " روز آینده (" + d.rows.length + " از " + d.total + " ارزِ واجد شرط)");
+  const title = el("div", "", (down ? "ارزهایی با بیشترین احتمال زیان در " : "ارزهایی با بیشترین احتمال سود در ") + d.days + " روز آینده (" + d.rows.length + " از " + d.total + " ارزِ واجد شرط)");
   title.style.marginBottom = "8px";
   card.append(title);
   if (!d.rows.length) {
-    card.append(el("div", "note", "امروز هیچ ارزی همه‌ی شرط‌ها را ندارد (حکم ایچیموکو صعودی و سابقه‌ی برنده‌ی همین حکم روی خود آن ارز)."));
+    card.append(el("div", "note", (down ? "امروز هیچ ارزی همه‌ی شرط‌ها را ندارد (حکم ایچیموکو نزولی و سابقه‌ی نزول‌های همین حکم روی خود آن ارز)." : "امروز هیچ ارزی همه‌ی شرط‌ها را ندارد (حکم ایچیموکو صعودی و سابقه‌ی برنده‌ی همین حکم روی خود آن ارز).")));
   } else {
     const table = el("table", "gtable");
     const head = el("tr");
-    ["#", "ارز", "قیمت (USDT)", "امتیاز ایچیموکو", "سابقه‌ی صعود (" + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", ""].forEach((h, k) => {
+    ["#", "ارز", "قیمت (USDT)", "امتیاز ایچیموکو", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", ""].forEach((h, k) => {
       head.append(el("th", k >= 2 && k <= 8 ? "num" : "", h));
     });
     table.append(head);
@@ -776,8 +811,8 @@ async function loadUpside() {
       name.append(a); tr.append(name);
       tr.append(el("td", "num", fmt(x.price)));
       tr.append(el("td", "num", x.score + " از 6"));
-      tr.append(el("td", "num", x.hist_up_pct.toFixed(0) + "٪ (" + x.hist_n + " نمونه)" +
-        ($("uFilter").value === "any" && x.hist_up_pct <= 50 ? " · بدون لبه" : "")));
+      tr.append(el("td", "num", x.hist_pct.toFixed(0) + "٪ (" + x.hist_n + " نمونه)" +
+        ($(P + "Filter").value === "any" && x.hist_pct <= 50 ? " · بدون لبه" : "")));
       const cls = (v) => v > 0 ? "num up" : v < 0 ? "num down" : "num";
       tr.append(el("td", cls(x.upside_p90_pct), pct(x.upside_p90_pct)));
       tr.append(el("td", cls(x.expected_pct), pct(x.expected_pct)));
@@ -792,11 +827,14 @@ async function loadUpside() {
     });
     card.append(table);
   }
-  card.append(el("p", "note", "روش: مدت سودآوری را انتخاب کنید (پیش‌فرض ۷ روز). برای هر ارز حکم ایچیموکو (کندل روزانه) محاسبه می‌شود؛ فقط ارزهایی می‌مانند که حکمشان صعودی است، قیمت خیلی از ابر دور نیست، و همین حکم در گذشته‌ی خود آن ارز، در همان افق زمانی انتخابی، بیشتر وقت‌ها (بیش از ۵۰٪) به صعود منتهی شده. بعد بازه‌ی همان تعداد روز از نوسان اخیر ارز تخمین زده می‌شود؛ در حالت «روند ادامه یابد» کل بازه به اندازه‌ی روند اخیر ارز جابه‌جا می‌شود، و در حالت «بدون روند» بازه فقط نوسان را نشان می‌دهد و می‌تواند پایین‌تر یا بالاتر از قیمت امروز باشد. «پتانسیل» = احتمال سابقه‌ای × درصد فاصله‌ی سقف محتمل از قیمت امروز؛ اگر سقف زیر قیمت امروز باشد صفر حساب می‌شود. در حالت «همه‌ی صعودی‌ها» شرط سابقه برداشته می‌شود، پس ارزهایی هم می‌آیند که حکم‌شان در گذشته لبه نداشته است؛ این‌ها صرفاً بر اساس نوسان و روند اخیر رتبه‌بندی می‌شوند و قابل‌اعتمادتر نیستند. " +
+  card.append(el("p", "note", (down ? "روش (زیان‌آورها، آینه‌ی سودآورها): فقط ارزهایی می‌مانند که حکم ایچیموکوشان نزولی است و همین حکم در گذشته‌ی خود آن ارز در همین افق بیشتر وقت‌ها (بیش از ۵۰٪) به نزول منتهی شده. «پتانسیل» = احتمال سابقه‌ای نزول × درصد فاصله‌ی کف محتمل (p10) تا قیمت امروز؛ اگر کف بالای قیمت امروز باشد صفر است. این هشدار آماری است، نه توصیه‌ی فروش یا شورت. " : "روش: مدت سودآوری را انتخاب کنید (پیش‌فرض ۷ روز). برای هر ارز حکم ایچیموکو (کندل روزانه) محاسبه می‌شود؛ فقط ارزهایی می‌مانند که حکمشان صعودی است، قیمت خیلی از ابر دور نیست، و همین حکم در گذشته‌ی خود آن ارز، در همان افق زمانی انتخابی، بیشتر وقت‌ها (بیش از ۵۰٪) به صعود منتهی شده. بعد بازه‌ی همان تعداد روز از نوسان اخیر ارز تخمین زده می‌شود؛ در حالت «روند ادامه یابد» کل بازه به اندازه‌ی روند اخیر ارز جابه‌جا می‌شود، و در حالت «بدون روند» بازه فقط نوسان را نشان می‌دهد و می‌تواند پایین‌تر یا بالاتر از قیمت امروز باشد. «پتانسیل» = احتمال سابقه‌ای × درصد فاصله‌ی سقف محتمل از قیمت امروز؛ اگر سقف زیر قیمت امروز باشد صفر حساب می‌شود. در حالت «همه‌ی صعودی‌ها» شرط سابقه برداشته می‌شود، پس ارزهایی هم می‌آیند که حکم‌شان در گذشته لبه نداشته است؛ این‌ها صرفاً بر اساس نوسان و روند اخیر رتبه‌بندی می‌شوند و قابل‌اعتمادتر نیستند. ") +
     "این یک غربال آماری روی داده‌ی گذشته است، نه پیش‌بینی قطعی؛ ارزهای کوچک نوسان بیشتری دارند و ممکن است سقف محتمل محقق نشود. " +
     "در این اجرا " + d.screened + " ارز بررسی شد؛ " + d.errors + " ارز داده‌ی کافی یا معتبر نداشت."));
   out.replaceChildren(card);
 }
+
+function loadUpside() { return loadScreen(false); }
+function loadDownside() { return loadScreen(true); }
 
 function analyzeFromUpside(base) {
   showTab("analysis");
@@ -809,11 +847,15 @@ function showTab(name) {
   tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
   $("analysisTab").style.display = name === "analysis" ? "" : "none";
   $("upsidePanel").style.display = name === "upside" ? "" : "none";
+  $("downsidePanel").style.display = name === "downside" ? "" : "none";
   if (name === "upside") loadUpside();
+  if (name === "downside") loadDownside();
 }
 tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
 ["uDays", "uDrift", "uFilter", "uLimit"].forEach(id => $(id).addEventListener("change", loadUpside));
 $("uRefresh").addEventListener("click", loadUpside);
+["dDays", "dDrift", "dFilter", "dLimit"].forEach(id => $(id).addEventListener("change", loadDownside));
+$("dRefresh").addEventListener("click", loadDownside);
 </script>
 </body>
 </html>

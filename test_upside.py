@@ -71,3 +71,12 @@ def test_any_mode_keeps_coins_without_historical_edge():
 
 def test_horizons_are_one_three_seven_fourteen():
     assert HORIZONS == (1, 3, 7, 14)
+
+
+def test_down_direction_keeps_only_bearish_with_edge():
+    r = screen_one("BBBUSDT", "BBB", "بی", FALLING, direction="down")
+    assert r is not None and r["verdict"] == "bearish"
+    assert r["hist_pct"] > 50 and r["potential"] > 0
+    assert r["downside_p10_pct"] < r["upside_p90_pct"]
+    assert screen_one("AAAUSDT", "AAA", "ای", RISING, direction="down") is None
+    assert screen_one("BBBUSDT", "BBB", "بی", FALLING, direction="up") is None

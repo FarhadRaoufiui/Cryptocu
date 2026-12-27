@@ -28,8 +28,12 @@ def drift_pct(closes, days, period):
     return sum(seg[i] / seg[i - 1] - 1 for i in range(1, len(seg))) / max(1, len(seg) - 1)
 
 
-def screen_one(symbol, base, fa, candles, days=7, drift="trend", strict=True):
-    """Add forecast-derived fields to the Ichimoku analysis, or return None."""
+def screen_one(symbol, base, fa, candles, days=7, drift="trend", strict=True, direction="up"):
+    """Add forecast-derived fields to the Ichimoku analysis, or return None.
+
+    direction "up" keeps bullish coins; "down" keeps bearish ones (likely to fall).
+    """
+    down = direction == "down"
     closes = [c["c"] for c in candles]
     if len(candles) < MIN_CANDLES:
         return None
@@ -37,9 +41,10 @@ def screen_one(symbol, base, fa, candles, days=7, drift="trend", strict=True):
     prob = verdict_probability(candles, horizon=days)
     if prob["probability_up_pct"] is None:
         return None
-    if out["verdict"] != "bullish" or out["abstain"]:
+    if out["verdict"] != ("bearish" if down else "bullish") or out["abstain"]:
         return None
-    hist = prob["probability_up_pct"] / 100
+    hist_up = prob["probability_up_pct"] / 100
+    hist = 1 - hist_up if down else hist_up   # historical chance of the expected move
     if strict and hist <= 0.5:
         return None  # strict mode: the signal had no edge on this coin's own history
 
@@ -54,17 +59,17 @@ def screen_one(symbol, base, fa, candles, days=7, drift="trend", strict=True):
     return {
         "symbol": symbol, "base": base, "fa": fa, "price": price, "days": days,
         "verdict": out["verdict"], "score": out["score"],
-        "hist_up_pct": prob["probability_up_pct"], "hist_n": prob["n"],
+        "hist_up_pct": prob["probability_up_pct"], "hist_pct": 100 * hist, "hist_n": prob["n"],
         "upside_p90_pct": 100 * (p90 / price - 1),
         "expected_pct": 100 * (p50 / price - 1),
         "downside_p10_pct": 100 * (p10 / price - 1),
-        # historical chance of a rise at this horizon times the upside still
-        # available to p90; zero when even the p90 band sits below today's price
-        "potential": hist * max(0.0, p90 / price - 1),
+        # historical chance of the expected move at this horizon times the room still
+        # available (p90 above price for "up", p10 below price for "down"); zero if none
+        "potential": hist * max(0.0, (1 - p10 / price) if down else (p90 / price - 1)),
     }
 
 
-def screen(markets, fetch=None, n_workers=8, days=7, drift="trend", strict=True):
+def screen(markets, fetch=None, n_workers=8, days=7, drift="trend", strict=True, direction="up"):
     """Screen USDT markets. `fetch(symbol)` returns candles (default Wallex).
 
     Returns (rows sorted by potential descending, skipped_count, error_count).
@@ -76,7 +81,7 @@ def screen(markets, fetch=None, n_workers=8, days=7, drift="trend", strict=True)
     def work(item):
         sym, base, fa = item
         try:
-            return screen_one(sym, base, fa, fetch(sym), days, drift, strict) or "skip"
+            return screen_one(sym, base, fa, fetch(sym), days, drift, strict, direction) or "skip"
         except (ValueError, RuntimeError, KeyError, IndexError, TypeError):
             return "error"
 

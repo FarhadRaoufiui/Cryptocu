@@ -12,11 +12,11 @@
 | تعداد نمایش (`#dLimit`) | ۱۰، ۲۰، ۵۰ | ۲۰ |
 
 - با باز شدن تب (`showTab("downside")`)، تغییر هر کنترل یا دکمه‌ی «به‌روزرسانی»، `loadDownside()` اجرا می‌شود که `loadScreen(true)` است.
-- درخواست `GET /api/downside?days=…&drift=…&filter=…&limit=…`.
+- درخواست `GET /api/v1/downside?days=…&drift=…&filter=…&limit=…`.
 
 ## ۲. سمت سرور: اعتبارسنجی و کش
 
-- `/api/downside` در `app.py` همان `_screen_response("down", _downside_cache)` را با کش مستقل `_downside_cache` صدا می‌زند (کلید `(drift, days, filter)`، انقضای ۳۰۰ ثانیه).
+- `/api/v1/downside` در `app.py` همان `_screen_response("down", _downside_cache)` را با کش مستقل `_downside_cache` صدا می‌زند (کلید `(drift, days, filter)`، انقضای ۳۰۰ ثانیه).
 - اعتبارسنجی پارامترها و کدهای خطا دقیقاً مثل تب صعودی است: `400` برای پارامتر نامعتبر، `502` برای خطای والکس.
 - پاسخ همان ساختار را دارد: `drift`، `days`، `filter`، `horizons`، `total`، `screened`، `errors` و `rows` بریده‌شده به `limit`.
 

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wallex-bot"
+version = "0.1.0"
+description = "Flask web app that analyzes and screens crypto markets listed on Wallex"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "flask",
+    "requests",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+wallex-bot = "wallex_bot.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+wallex_bot = ["templates/*.html", "static/fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

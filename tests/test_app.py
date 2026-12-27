@@ -1,0 +1,387 @@
+import pytest
+import requests
+
+from wallex_bot import app as appmod
+
+SYMBOLS = {
+    "BTCUSDT": {"base": "BTC", "quote": "USDT", "fa": "بیت‌کوین", "en": "Bitcoin"},
+    "ETHUSDT": {"base": "ETH", "quote": "USDT", "fa": "اتریوم", "en": "Ethereum"},
+    "USDTTMN": {"base": "USDT", "quote": "TMN", "fa": "تتر", "en": "Tether"},
+}
+
+
+def make_candles(n, f=lambda i: 100 + i):
+    return [{"t": i * 86400, "o": f(i), "h": f(i) * 1.01, "l": f(i) * 0.99, "c": f(i), "v": 1.0}
+            for i in range(n)]
+
+
+@pytest.fixture(autouse=True)
+def fresh_state(monkeypatch):
+    """Empty module caches and no network: every test starts clean."""
+    for c in (appmod._upside_cache, appmod._downside_cache, appmod._portfolio_cache):
+        c.update(key=None, at=0, data=None)
+    appmod._cache.update(symbols=None, at=0)
+
+    def no_network(*a, **k):
+        raise AssertionError("unexpected network call")
+
+    monkeypatch.setattr(appmod, "get_symbols", lambda: SYMBOLS)
+    monkeypatch.setattr(appmod, "get_candles", lambda *a, **k: make_candles(400))
+    monkeypatch.setattr(appmod, "get_markets", no_network)
+    monkeypatch.setattr(appmod, "fetch_news", no_network)
+    monkeypatch.setattr(appmod, "available_sources", no_network)
+
+
+@pytest.fixture
+def client():
+    return appmod.app.test_client()
+
+
+# --- helpers ----------------------------------------------------------------
+
+@pytest.mark.parametrize("raw,expected", [
+    ("btc", "BTCUSDT"),
+    (" b-t c ", "BTCUSDT"),
+    ("ethusdt", "ETHUSDT"),
+    ("usdttmn", "USDTTMN"),
+    ("", ""),
+    (None, ""),
+    ("!!!", ""),
+])
+def test_normalize(raw, expected):
+    assert appmod.normalize(raw) == expected
+
+
+def test_feeds_arg_keeps_http_only_dedupes_and_caps_at_three(client):
+    q = "a.com,https://a.com/x,http://b.com/y,https://a.com/x\nhttps://c.com/z,https://d.com/w"
+    with appmod.app.test_request_context("/", query_string={"feeds": q}):
+        assert appmod.feeds_arg() == ["https://a.com/x", "http://b.com/y", "https://c.com/z"]
+
+
+def test_symbols_cache_is_reused_within_ttl(monkeypatch):
+    calls = []
+    monkeypatch.setattr(appmod, "get_symbols", lambda: calls.append(1) or SYMBOLS)
+    appmod.symbols()
+    appmod.symbols()
+    assert len(calls) == 1
+
+
+# --- index and symbols ------------------------------------------------------
+
+def test_index_serves_page(client):
+    r = client.get("/")
+    assert r.status_code == 200 and b"<html" in r.data.lower()
+
+
+def test_static_font_is_served(client):
+    assert client.get("/static/fonts/BYekan.woff").status_code == 200
+
+
+def test_old_unversioned_routes_are_gone(client):
+    assert client.get("/api/symbols").status_code == 404
+
+
+def test_symbols_lists_only_usdt_quotes(client):
+    assert client.get("/api/v1/symbols").get_json() == ["BTCUSDT", "ETHUSDT"]
+
+
+def test_symbols_returns_empty_list_when_wallex_is_down(client, monkeypatch):
+    def down():
+        raise requests.ConnectionError()
+    monkeypatch.setattr(appmod, "get_symbols", down)
+    assert client.get("/api/v1/symbols").get_json() == []
+
+
+# --- shared validation across the per-symbol endpoints ----------------------
+
+SYMBOL_ENDPOINTS = ["analyze", "analyze-news", "patterns", "forecast", "lines", "price-action"]
+
+
+@pytest.mark.parametrize("ep", SYMBOL_ENDPOINTS)
+def test_missing_symbol_is_400(client, ep):
+    r = client.get(f"/api/v1/{ep}")
+    assert r.status_code == 400 and "error" in r.get_json()
+
+
+@pytest.mark.parametrize("ep", SYMBOL_ENDPOINTS)
+def test_bad_resolution_is_400(client, ep):
+    r = client.get(f"/api/v1/{ep}?symbol=btc&resolution=7")
+    assert r.status_code == 400
+
+
+@pytest.mark.parametrize("ep", SYMBOL_ENDPOINTS + ["daily-strategy", "news-sources"])
+def test_unknown_symbol_is_404(client, ep):
+    r = client.get(f"/api/v1/{ep}?symbol=nope")
+    assert r.status_code == 404 and "NOPEUSDT" in r.get_json()["error"]
+
+
+@pytest.mark.parametrize("ep", SYMBOL_ENDPOINTS + ["daily-strategy"])
+@pytest.mark.parametrize("exc", [requests.ConnectionError(), RuntimeError("bad status")])
+def test_wallex_failure_is_502(client, monkeypatch, ep, exc):
+    def fail(*a, **k):
+        raise exc
+    monkeypatch.setattr(appmod, "get_candles", fail)
+    assert client.get(f"/api/v1/{ep}?symbol=btc").status_code == 502
+
+
+# --- analyze ----------------------------------------------------------------
+
+def test_analyze_ok_normalizes_symbol_and_adds_name(client):
+    d = client.get("/api/v1/analyze?symbol=btc").get_json()
+    assert d["symbol"] == "BTCUSDT" and d["name"] == "بیت‌کوین"
+    assert d["verdict"] == "bullish"
+
+
+def test_analyze_passes_resolution_to_wallex(client, monkeypatch):
+    seen = []
+    monkeypatch.setattr(appmod, "get_candles",
+                        lambda sym, res, count: seen.append((sym, res, count)) or make_candles(400))
+    client.get("/api/v1/analyze?symbol=eth&resolution=240")
+    assert seen == [("ETHUSDT", "240", 400)]
+
+
+@pytest.mark.parametrize("qs", ["tenkan=abc", "tenkan=1", "tenkan=30&kijun=20", "senkou_b=9999"])
+def test_analyze_invalid_ichimoku_params_is_422(client, qs):
+    r = client.get(f"/api/v1/analyze?symbol=btc&{qs}")
+    assert r.status_code == 422 and "error" in r.get_json()
+
+
+def test_analyze_with_too_few_candles_is_422(client, monkeypatch):
+    monkeypatch.setattr(appmod, "get_candles", lambda *a, **k: make_candles(10))
+    assert client.get("/api/v1/analyze?symbol=btc").status_code == 422
+
+
+# --- candle-based views -----------------------------------------------------
+
+def test_patterns_returns_recent_candles_and_pattern_positions(client):
+    d = client.get("/api/v1/patterns?symbol=btc").get_json()
+    assert d["symbol"] == "BTCUSDT" and len(d["candles"]) == 60
+    assert d["price"] == d["candles"][-1]["c"]
+    for p in d["patterns"]:
+        assert 0 <= p["x"] < 60 and p["days_ago"] >= 0
+
+
+def test_forecast_has_one_band_per_day_and_future_timestamps(client, monkeypatch):
+    monkeypatch.setattr(appmod, "get_candles", lambda *a, **k: make_candles(170, lambda i: 100 + (i % 7)))
+    d = client.get("/api/v1/forecast?symbol=btc").get_json()
+    last_t = d["history"]["t"][-1]
+    assert [b["day"] for b in d["bands"]] == list(range(1, len(d["bands"]) + 1))
+    assert all(b["t"] == last_t + 86400 * b["day"] for b in d["bands"])
+    assert len(d["history"]["t"]) == len(d["history"]["close"]) == 60
+    assert "calibration" in d
+
+
+def test_lines_returns_trimmed_candles(client, monkeypatch):
+    monkeypatch.setattr(appmod, "get_candles",
+                        lambda *a, **k: make_candles(170, lambda i: 100 + 10 * ((i // 5) % 2) + i * 0.1))
+    d = client.get("/api/v1/lines?symbol=btc").get_json()
+    assert len(d["candles"]) == 120
+    assert set(d["candles"][0]) == {"t", "o", "h", "l", "c"}
+    assert isinstance(d["lines"], list)
+
+
+def test_price_action_returns_candles_without_volume(client, monkeypatch):
+    monkeypatch.setattr(appmod, "get_candles",
+                        lambda *a, **k: make_candles(170, lambda i: 100 + 10 * ((i // 5) % 2)))
+    d = client.get("/api/v1/price-action?symbol=btc").get_json()
+    assert d["symbol"] == "BTCUSDT" and d["candles"]
+    assert all("v" not in c for c in d["candles"])
+
+
+def test_daily_strategy_includes_backtest_summary(client, monkeypatch):
+    monkeypatch.setattr(appmod, "get_candles", lambda *a, **k: make_candles(400))
+    d = client.get("/api/v1/daily-strategy?symbol=btc").get_json()
+    assert set(d["backtest"]) == {"n", "win_pct", "total_pct", "max_dd_pct", "buy_hold_pct"}
+    assert d["symbol"] == "BTCUSDT"
+
+
+def test_daily_strategy_requires_symbol(client):
+    assert client.get("/api/v1/daily-strategy").status_code == 400
+
+
+# --- news -------------------------------------------------------------------
+
+def test_analyze_news_combines_news_with_ichimoku(client, monkeypatch):
+    seen = {}
+
+    def fake_fetch(name, base, limit, sources, feeds):
+        seen.update(name=name, base=base, limit=limit, sources=sources, feeds=feeds)
+        return [{"title": "Bitcoin surges to record high", "source": "x", "link": "u", "sentiment": 1}], []
+
+    monkeypatch.setattr(appmod, "fetch_news", fake_fetch)
+    d = client.get("/api/v1/analyze-news?symbol=btc&news_count=500&sources=a, b&feeds=https://f.com/rss").get_json()
+
+    assert seen == {"name": "Bitcoin", "base": "BTC", "limit": 50, "sources": ["a", "b"],
+                    "feeds": ["https://f.com/rss"]}
+    assert d["news"]["count"] == 50 and d["news"]["error"] is None
+    assert d["ichimoku_verdict"] == d["verdict"]
+    assert "final" in d
+
+
+def test_analyze_news_bad_count_falls_back_to_default(client, monkeypatch):
+    monkeypatch.setattr(appmod, "fetch_news", lambda *a, **k: ([], []))
+    d = client.get("/api/v1/analyze-news?symbol=btc&news_count=abc").get_json()
+    assert d["news"]["count"] == 15
+
+
+def test_analyze_news_reports_feed_errors_but_still_answers(client, monkeypatch):
+    monkeypatch.setattr(appmod, "fetch_news", lambda *a, **k: ([], ["منبع خراب است."]))
+    r = client.get("/api/v1/analyze-news?symbol=btc")
+    d = r.get_json()
+    assert r.status_code == 200
+    assert "منبع خراب است." in d["news"]["error"] and "ایچیموکو" in d["news"]["error"]
+
+
+def test_news_sources_ok_and_failure(client, monkeypatch):
+    monkeypatch.setattr(appmod, "available_sources", lambda *a, **k: ([{"id": "g"}], []))
+    assert client.get("/api/v1/news-sources?symbol=btc").get_json() == [{"id": "g"}]
+
+    def down(*a, **k):
+        raise requests.ConnectionError()
+    monkeypatch.setattr(appmod, "available_sources", down)
+    assert client.get("/api/v1/news-sources?symbol=btc").status_code == 502
+
+
+def test_news_sources_requires_symbol(client):
+    assert client.get("/api/v1/news-sources").status_code == 400
+
+
+# --- upside / downside screens ---------------------------------------------
+
+@pytest.fixture
+def screen(monkeypatch):
+    calls = []
+
+    def fake(markets, drift, days, strict, direction):
+        calls.append(dict(drift=drift, days=days, strict=strict, direction=direction))
+        return [{"symbol": f"C{i}USDT"} for i in range(30)], 5, []
+
+    monkeypatch.setattr(appmod, "get_markets", lambda: {})
+    monkeypatch.setattr(appmod, "upside_screen", fake)
+    return calls
+
+
+@pytest.mark.parametrize("ep,direction", [("upside", "up"), ("downside", "down")])
+def test_screen_passes_direction_and_defaults(client, screen, ep, direction):
+    d = client.get(f"/api/v1/{ep}").get_json()
+    assert screen == [dict(drift="none", days=7, strict=True, direction=direction)]
+    assert d["total"] == 30 and d["screened"] == 35 and len(d["rows"]) == 20
+    assert d["horizons"] == [1, 3, 7, 14]
+
+
+def test_screen_limit_is_clamped(client, screen):
+    assert len(client.get("/api/v1/upside?limit=1000").get_json()["rows"]) == 30
+    assert len(client.get("/api/v1/upside?limit=0").get_json()["rows"]) == 1
+
+
+def test_screen_filter_any_is_not_strict(client, screen):
+    client.get("/api/v1/upside?filter=any")
+    assert screen[0]["strict"] is False
+
+
+@pytest.mark.parametrize("qs", ["drift=up", "filter=weird", "days=2", "days=abc", "limit=abc"])
+def test_screen_bad_params_are_400(client, screen, qs):
+    assert client.get(f"/api/v1/upside?{qs}").status_code == 400
+    assert screen == []
+
+
+def test_screen_is_cached_per_settings(client, screen):
+    client.get("/api/v1/upside?days=7")
+    client.get("/api/v1/upside?days=7&limit=5")
+    assert len(screen) == 1
+    client.get("/api/v1/upside?days=3")
+    assert len(screen) == 2
+
+
+def test_screen_cache_expires_after_five_minutes(client, screen, monkeypatch):
+    client.get("/api/v1/upside")
+    appmod._upside_cache["at"] -= 301
+    client.get("/api/v1/upside")
+    assert len(screen) == 2
+
+
+def test_upside_and_downside_use_separate_caches(client, screen):
+    client.get("/api/v1/upside")
+    client.get("/api/v1/downside")
+    assert [c["direction"] for c in screen] == ["up", "down"]
+
+
+def test_screen_wallex_failure_is_502(client, monkeypatch):
+    def down():
+        raise requests.ConnectionError()
+    monkeypatch.setattr(appmod, "get_markets", down)
+    assert client.get("/api/v1/upside").status_code == 502
+
+
+# --- portfolio ---------------------------------------------------------------
+
+@pytest.fixture
+def portfolio(monkeypatch):
+    calls = {"screen": 0, "build": []}
+    markets = {"USDTTMN": {"stats": {"lastPrice": "100000"}, "quoteAsset": "TMN"},
+               "BTCUSDT": {"quoteAsset": "USDT", "minNotional": "5", "minQty": "0.0001", "stepSize": "0.0001"}}
+
+    def fake_screen(m, drift, days, strict):
+        calls["screen"] += 1
+        return [{"symbol": "BTCUSDT"}], 2, []
+
+    def fake_build(rows, amount, currency, rate, mkt, days):
+        calls["build"].append((amount, currency, rate, sorted(mkt), days))
+        return {"portfolios": []}
+
+    monkeypatch.setattr(appmod, "get_markets", lambda: markets)
+    monkeypatch.setattr(appmod, "upside_screen", fake_screen)
+    monkeypatch.setattr(appmod, "build_portfolios", fake_build)
+    return calls
+
+
+def test_portfolio_ok_converts_rate_and_keeps_only_usdt_markets(client, portfolio):
+    r = client.get("/api/v1/portfolio?amount=1000000&currency=toman")
+    d = r.get_json()
+    assert r.status_code == 200
+    assert portfolio["build"] == [("1000000", "TMN", 100000.0, ["BTCUSDT"], 7)]
+    assert d["total"] == 1 and d["screened"] == 3 and d["drift"] == "none"
+
+
+def test_portfolio_currency_aliases(client, portfolio):
+    client.get("/api/v1/portfolio?amount=100&currency=usd")
+    assert portfolio["build"][0][1] == "USDT"
+
+
+@pytest.mark.parametrize("qs,status", [
+    ("amount=100&currency=eur", 400),
+    ("amount=100&drift=up", 400),
+    ("amount=100&days=abc", 400),
+    ("amount=100&days=5", 400),
+    ("amount=", 422),
+    ("amount=abc", 422),
+    ("amount=-5&currency=usdt", 422),
+    ("amount=0&currency=usdt", 422),
+])
+def test_portfolio_validation_runs_before_the_slow_screen(client, portfolio, qs, status):
+    assert client.get(f"/api/v1/portfolio?{qs}").status_code == status
+    assert portfolio["screen"] == 0
+
+
+def test_portfolio_screen_is_cached_but_budget_is_not(client, portfolio):
+    client.get("/api/v1/portfolio?amount=100&currency=usdt")
+    client.get("/api/v1/portfolio?amount=200&currency=usdt")
+    assert portfolio["screen"] == 1
+    assert [b[0] for b in portfolio["build"]] == ["100", "200"]
+    client.get("/api/v1/portfolio?amount=200&currency=usdt&days=3")
+    assert portfolio["screen"] == 2
+
+
+def test_portfolio_build_value_error_is_422(client, portfolio, monkeypatch):
+    def bad(*a, **k):
+        raise ValueError("بودجه کافی نیست.")
+    monkeypatch.setattr(appmod, "build_portfolios", bad)
+    r = client.get("/api/v1/portfolio?amount=1&currency=usdt")
+    assert r.status_code == 422 and r.get_json()["error"] == "بودجه کافی نیست."
+
+
+def test_portfolio_wallex_failure_is_502(client, monkeypatch):
+    def down():
+        raise requests.ConnectionError()
+    monkeypatch.setattr(appmod, "get_markets", down)
+    assert client.get("/api/v1/portfolio?amount=100&currency=usdt").status_code == 502

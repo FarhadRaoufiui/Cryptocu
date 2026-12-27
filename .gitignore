@@ -4,3 +4,10 @@ __pycache__/
 *.tmp.*
 .env
 *.log
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+results/
+*.pkl

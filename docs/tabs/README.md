@@ -1,17 +1,19 @@
 # فرایند تب‌های ربات والکس
 
-این پوشه فرایند هر تب رابط کاربری (`templates/index.html`) را از لحظه‌ی کلیک کاربر تا نمایش نتیجه، تب به تب و در فایل‌های جداگانه توضیح می‌دهد.
+این پوشه فرایند هر تب رابط کاربری (`src/wallex_bot/templates/index.html`) را از لحظه‌ی کلیک کاربر تا نمایش نتیجه، تب به تب و در فایل‌های جداگانه توضیح می‌دهد.
 
 | تب | فایل مستند | endpoint اصلی | ماژول محاسباتی |
 |---|---|---|---|
-| تحلیل ارز | [analysis.md](analysis.md) | `/api/analyze`، `/api/analyze-news`، `/api/patterns`، `/api/forecast`، `/api/lines`، `/api/price-action` | `signal_engine.py`، `news.py`، `candle_patterns.py`، `forecast.py`، `trendlines.py`، `price_action.py` |
-| سودآورهای آینده | [upside.md](upside.md) | `/api/upside` | `upside.py` (`direction="up"`) |
-| زیان‌آورهای آینده | [downside.md](downside.md) | `/api/downside` | `upside.py` (`direction="down"`) |
-| سبد خرید | [portfolio.md](portfolio.md) | `/api/portfolio` | `portfolio.py` + `upside.py` |
+| تحلیل ارز | [analysis.md](analysis.md) | `/api/v1/analyze`، `/api/v1/analyze-news`، `/api/v1/patterns`، `/api/v1/forecast`، `/api/v1/lines`، `/api/v1/price-action` | `signal_engine.py`، `news.py`، `candle_patterns.py`، `forecast.py`، `trendlines.py`، `price_action.py` |
+| سودآورهای آینده | [upside.md](upside.md) | `/api/v1/upside` | `upside.py` (`direction="up"`) |
+| زیان‌آورهای آینده | [downside.md](downside.md) | `/api/v1/downside` | `upside.py` (`direction="down"`) |
+| سبد خرید | [portfolio.md](portfolio.md) | `/api/v1/portfolio` | `portfolio.py` + `upside.py` |
 
 ## زیرساخت مشترک همه‌ی تب‌ها
 
-- **سرور:** `app.py` (Flask روی `127.0.0.1:5000`). صفحه‌ی اصلی `/` فقط `templates/index.html` را برمی‌گرداند؛ همه‌ی محاسبات سمت سرور و در endpointهای `/api/*` انجام می‌شود.
+> همه‌ی ماژول‌های نام‌برده‌شده در این پوشه (مثل `app.py` و `upside.py`) در `src/wallex_bot/` قرار دارند.
+
+- **سرور:** `app.py` (Flask روی `127.0.0.1:5000`). صفحه‌ی اصلی `/` فقط `templates/index.html` را برمی‌گرداند؛ همه‌ی محاسبات سمت سرور و در endpointهای `/api/v1/*` انجام می‌شود.
 - **داده‌ی والکس:** `wallex_client.py` بدون کلید API:
   - `get_markets()` → `GET https://api.wallex.ir/v1/markets` (قیمت لحظه‌ای، `minNotional`، `minQty`، `stepSize`، نام فارسی/انگلیسی ارز)
   - `get_symbols()` → خلاصه‌ی بازارها؛ در `app.py` به مدت **۶۰۰ ثانیه** کش می‌شود.

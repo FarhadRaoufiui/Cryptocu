@@ -1,6 +1,6 @@
 # الگوهای کندل استیک
 
-این سند ۱۲ الگوی کندلی موجود در `docs/patterns.jpg` را توضیح می‌دهد. قواعد تشخیص همان‌هایی است که در `candle_patterns.py` پیاده‌سازی شده‌اند. نتایج backtest از `pattern_backtest.py` آمده است.
+این سند ۱۲ الگوی کندلی موجود در `docs/patterns.jpg` را توضیح می‌دهد. قواعد تشخیص همان‌هایی است که در `candle_patterns.py` پیاده‌سازی شده‌اند. نتایج backtest از `scripts/pattern_backtest.py` آمده است.
 
 ## تعاریف پایه
 
@@ -103,6 +103,6 @@
 
 ## فایل‌های مرتبط
 
-- `candle_patterns.py`: پیاده‌سازی تشخیص الگوها
-- `test_candle_patterns.py`: تست‌های واحد
-- `pattern_backtest.py`: تولید جدول بالا
+- `src/wallex_bot/candle_patterns.py`: پیاده‌سازی تشخیص الگوها
+- `tests/test_candle_patterns.py`: تست‌های واحد
+- `scripts/pattern_backtest.py`: تولید جدول بالا

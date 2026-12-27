@@ -18,10 +18,10 @@ The UI has four tabs (details in [docs/tabs/](docs/tabs/README.md), written in P
 
 | Tab | What it does | Endpoint |
 |---|---|---|
-| Coin analysis | Ichimoku-based bullish/bearish/neutral outlook, candlestick patterns, trendlines, price action, news sentiment and a 7-day probabilistic forecast | `/api/analyze`, `/api/patterns`, `/api/forecast`, `/api/lines`, `/api/price-action`, `/api/analyze-news` |
-| Future gainers | Screens all markets for coins likely to rise over 7 days | `/api/upside` |
-| Future losers | The mirror screen: coins likely to fall | `/api/downside` |
-| Portfolio | Turns a budget (Toman or USDT) into three buy portfolios: aggressive, balanced and low-risk | `/api/portfolio` |
+| Coin analysis | Ichimoku-based bullish/bearish/neutral outlook, candlestick patterns, trendlines, price action, news sentiment and a 7-day probabilistic forecast | `/api/v1/analyze`, `/api/v1/patterns`, `/api/v1/forecast`, `/api/v1/lines`, `/api/v1/price-action`, `/api/v1/analyze-news` |
+| Future gainers | Screens all markets for coins likely to rise over 7 days | `/api/v1/upside` |
+| Future losers | The mirror screen: coins likely to fall | `/api/v1/downside` |
+| Portfolio | Turns a budget (Toman or USDT) into three buy portfolios: aggressive, balanced and low-risk | `/api/v1/portfolio` |
 
 Other details:
 - Ichimoku periods (Tenkan, Kijun, Senkou B, shift) are configurable.
@@ -32,9 +32,11 @@ Other details:
 
 ### Project layout
 
+The code is a `src`-layout package. All modules below live in `src/wallex_bot/` unless a path is given.
+
 | File | Role |
 |---|---|
-| `app.py` | Flask server and all `/api/*` endpoints |
+| `src/wallex_bot/app.py` | Flask server and all `/api/v1/*` endpoints |
 | `wallex_client.py` | Wallex public API client (markets and candles) |
 | `signal_engine.py`, `ichimoku.py` | Ichimoku calculation and outlook |
 | `candle_patterns.py`, `trendlines.py`, `price_action.py` | Pattern, trendline and price-action detection |
@@ -42,17 +44,18 @@ Other details:
 | `news.py` | News fetching and headline sentiment |
 | `upside.py` | Gainers/losers screen |
 | `portfolio.py` | Budget-to-portfolio builder |
-| `backtest.py`, `pattern_backtest.py`, `daily_strategy.py` | Backtesting and strategy experiments |
+| `backtest.py`, `daily_strategy.py` | Backtesting and daily strategy |
 | `templates/index.html`, `static/` | Front end and fonts |
-| `test_*.py` | Pytest test suite |
+| `scripts/` | Command-line tools: `check.py`, `pattern_backtest.py` and research experiments (outputs go to the git-ignored `results/`) |
+| `tests/` | Pytest test suite (`pytest.ini` sets the import path) |
 
 ### Getting started
 
 Requirements: Python 3.9+ and internet access to `api.wallex.ir`.
 
 ```bash
-pip install -r requirements.txt
-python app.py
+pip install -e .[dev]
+wallex-bot            # or: python -m wallex_bot
 ```
 
 Then open <http://127.0.0.1:5000>. The server listens on localhost only.
@@ -87,10 +90,10 @@ pytest
 
 | تب | کاربرد | endpoint |
 |---|---|---|
-| تحلیل ارز | دید صعودی/نزولی/خنثی بر پایه‌ی ایچیموکو، الگوهای کندلی، خطوط روند، پرایس اکشن، احساسات خبر و پیش‌بینی احتمالاتی ۷ روزه | `/api/analyze`، `/api/patterns`، `/api/forecast`، `/api/lines`، `/api/price-action`، `/api/analyze-news` |
-| سودآورهای آینده | غربال همه‌ی بازارها برای ارزهایی که احتمال رشدشان در ۷ روز بیشتر است | `/api/upside` |
-| زیان‌آورهای آینده | غربال آینه‌ای: ارزهایی که احتمال افتشان بیشتر است | `/api/downside` |
-| سبد خرید | تبدیل بودجه (تومان یا تتر) به سه سبد خرید: تهاجمی، متعادل و کم‌ریسک | `/api/portfolio` |
+| تحلیل ارز | دید صعودی/نزولی/خنثی بر پایه‌ی ایچیموکو، الگوهای کندلی، خطوط روند، پرایس اکشن، احساسات خبر و پیش‌بینی احتمالاتی ۷ روزه | `/api/v1/analyze`، `/api/v1/patterns`، `/api/v1/forecast`، `/api/v1/lines`، `/api/v1/price-action`، `/api/v1/analyze-news` |
+| سودآورهای آینده | غربال همه‌ی بازارها برای ارزهایی که احتمال رشدشان در ۷ روز بیشتر است | `/api/v1/upside` |
+| زیان‌آورهای آینده | غربال آینه‌ای: ارزهایی که احتمال افتشان بیشتر است | `/api/v1/downside` |
+| سبد خرید | تبدیل بودجه (تومان یا تتر) به سه سبد خرید: تهاجمی، متعادل و کم‌ریسک | `/api/v1/portfolio` |
 
 نکات دیگر:
 - دوره‌های ایچیموکو (تنکان، کیجون، سنکو B و شیفت) قابل تنظیم‌اند.
@@ -101,9 +104,11 @@ pytest
 
 ### ساختار پروژه
 
+کد به‌صورت پکیج با ساختار `src` است. همه‌ی ماژول‌های زیر، مگر جایی که مسیر آمده، در `src/wallex_bot/` قرار دارند.
+
 | فایل | نقش |
 |---|---|
-| `app.py` | سرور Flask و همه‌ی endpointهای `/api/*` |
+| `src/wallex_bot/app.py` | سرور Flask و همه‌ی endpointهای `/api/v1/*` |
 | `wallex_client.py` | کلاینت API عمومی والکس (بازارها و کندل‌ها) |
 | `signal_engine.py`، `ichimoku.py` | محاسبه‌ی ایچیموکو و دید بازار |
 | `candle_patterns.py`، `trendlines.py`، `price_action.py` | تشخیص الگوی کندلی، خط روند و پرایس اکشن |
@@ -111,17 +116,18 @@ pytest
 | `news.py` | دریافت خبر و احساسات تیترها |
 | `upside.py` | غربال سودآورها/زیان‌آورها |
 | `portfolio.py` | ساخت سبد خرید از روی بودجه |
-| `backtest.py`، `pattern_backtest.py`، `daily_strategy.py` | بک‌تست و آزمایش استراتژی |
+| `backtest.py`، `daily_strategy.py` | بک‌تست و استراتژی روزانه |
 | `templates/index.html`، `static/` | فرانت‌اند و فونت‌ها |
-| `test_*.py` | تست‌های pytest |
+| `scripts/` | ابزارهای خط فرمان: `check.py`، `pattern_backtest.py` و آزمایش‌های پژوهشی (خروجی‌ها در پوشه‌ی `results/` که در git نادیده گرفته می‌شود) |
+| `tests/` | تست‌های pytest (مسیر import در `pytest.ini` تنظیم شده) |
 
 ### شروع کار
 
 پیش‌نیاز: پایتون ۳٫۹ یا بالاتر و دسترسی اینترنت به `api.wallex.ir`.
 
 ```bash
-pip install -r requirements.txt
-python app.py
+pip install -e .[dev]
+wallex-bot            # یا: python -m wallex_bot
 ```
 
 سپس آدرس <http://127.0.0.1:5000> را باز کنید. سرور فقط روی localhost گوش می‌دهد.

@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیش‌بینی ۷ روزه با ایچیموکو</title>
+<style>
+  :root { --bg:#0f1420; --card:#171e2e; --txt:#e6eaf2; --mut:#8b95a9; --up:#22c55e; --down:#ef4444; --mid:#f59e0b; --line:#2a3550; }
+  @font-face {
+    font-family:'BYekan';
+    src:url('/static/fonts/BYekan.woff') format('woff'),
+        url('/static/fonts/BYekan.ttf') format('truetype');
+    font-weight:normal; font-style:normal; font-display:swap;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:'BYekan', Tahoma, "Segoe UI", sans-serif; }
+  input, select, button, textarea { font-family:inherit; }
+  main { max-width:1200px; margin:0 auto; padding:24px 16px 48px; }
+  select { padding:12px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:14px; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px 18px; margin-bottom:14px; font-size:14px; }
+  .opts label { display:flex; align-items:center; gap:6px; cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .opts input { flex:none; width:16px; height:16px; margin:0; accent-color:#3b82f6; }
+  .opts .all { border-style:dashed; }
+  .opts input[type=number] { width:72px; height:auto; padding:4px 8px; font-size:14px; }
+  #sections { display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:14px; align-items:start; }
+  .sec { min-width:0; }
+  .sec.wide { grid-column:1 / -1; }
+  .sec > .card { margin-bottom:14px; }
+  @media (max-width:520px) { #sections { grid-template-columns:1fr; } }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--mut); font-size:13px; margin-bottom:20px; }
+  form { display:flex; gap:8px; margin-bottom:16px; }
+  input { flex:1; padding:12px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:16px; direction:ltr; text-align:left; }
+  button { padding:12px 22px; border:0; border-radius:10px; background:#3b82f6; color:#fff; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; }
+  .verdict { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .badge { font-size:22px; font-weight:bold; padding:8px 18px; border-radius:999px; }
+  .bullish { background:rgba(34,197,94,.15); color:var(--up); }
+  .bearish { background:rgba(239,68,68,.15); color:var(--down); }
+  .neutral { background:rgba(245,158,11,.15); color:var(--mid); }
+  .sym { font-size:18px; direction:ltr; }
+  .price { color:var(--mut); font-size:14px; direction:ltr; text-align:right; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { padding:8px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; font-size:14px; }
+  li:last-child { border:0; }
+  .p-pos { color:var(--up); } .p-neg { color:var(--down); } .p-zero { color:var(--mut); }
+  .levels { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; font-size:13px; color:var(--mut); }
+  .levels b { color:var(--txt); direction:ltr; display:inline-block; }
+  canvas { width:100%; height:260px; display:block; }
+  .legend { font-size:12px; color:var(--mut); margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; }
+  .err { color:var(--down); }
+  .note { color:var(--mut); font-size:12px; line-height:1.9; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--line); }
+  .tab { background:transparent; color:var(--mut); border-radius:10px 10px 0 0; padding:10px 16px; font-size:14px; }
+  .tab.active { background:var(--card); color:var(--txt); border:1px solid var(--line); border-bottom-color:var(--card); margin-bottom:-1px; }
+  .final { border-width:2px; }
+  .final h2 { font-size:15px; margin:0 0 10px; color:var(--mut); font-weight:normal; }
+  .bar { height:8px; border-radius:6px; background:var(--line); position:relative; margin:10px 0 4px; }
+  .bar i { position:absolute; top:-3px; width:4px; height:14px; border-radius:2px; background:var(--txt); transform:translateX(-50%); }
+  .barlbl { display:flex; justify-content:space-between; font-size:11px; color:var(--mut); }
+  .warn { color:var(--mid); font-size:13px; margin-top:10px; }
+  .ni { padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; line-height:1.7; direction:ltr; text-align:left; }
+  .ni:last-child { border:0; }
+  .ni a { color:var(--txt); text-decoration:none; }
+  .ni a:hover { text-decoration:underline; }
+  .ni small { color:var(--mut); display:block; }
+  .tag { display:inline-block; font-size:11px; padding:1px 8px; border-radius:999px; margin-right:6px; }
+  .tag.s1 { background:rgba(34,197,94,.15); color:var(--up); }
+  .tag.s-1 { background:rgba(239,68,68,.15); color:var(--down); }
+  .tag.s0 { background:rgba(139,149,169,.15); color:var(--mut); }
+  .tabbar { margin-bottom:18px; }
+  .tab { cursor:pointer; border:1px solid transparent; }
+  .tab.active { border-color:var(--line); }
+  #upsidePanel select, #downsidePanel select { padding:6px 8px; font-size:14px; }
+  #downsidePanel .opts label, #upsidePanel .opts label { padding:6px 10px; }
+  .gtable { width:100%; border-collapse:collapse; font-size:14px; }
+  .gtable th { color:var(--mut); font-weight:normal; text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); font-size:12px; }
+  .gtable td { padding:7px 8px; border-bottom:1px solid var(--line); }
+  .gtable tr:last-child td { border-bottom:0; }
+  .gtable .num { direction:ltr; text-align:left; }
+  .gtable th.num { text-align:left; }
+  .gtable a { color:var(--txt); text-decoration:none; }
+  .gtable a:hover { text-decoration:underline; }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .pcard { background:var(--card); border:1px solid var(--line); border-right:4px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; min-width:0; }
+  .pcard.aggressive { border-right-color:var(--down); }
+  .pcard.balanced { border-right-color:#3b82f6; }
+  .pcard.low_risk { border-right-color:var(--up); }
+  .phead { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .pname { font-size:18px; font-weight:bold; }
+  .pbadge { font-size:16px; font-weight:bold; padding:6px 14px; border-radius:999px; direction:ltr; unicode-bidi:isolate; }
+  .pdesc { color:var(--mut); font-size:12px; line-height:1.9; margin-top:4px; }
+  .pstats { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:10px; margin:14px 0 6px; }
+  .stat { background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; }
+  .stat span { display:block; color:var(--mut); font-size:12px; }
+  .stat b { display:block; font-size:17px; margin:4px 0 2px; direction:ltr; unicode-bidi:isolate; text-align:right; }
+  .stat small { display:block; color:var(--mut); font-size:12px; }
+  .tablewrap { overflow-x:auto; margin-top:12px; }
+  .tablewrap .gtable th, .tablewrap .gtable td { white-space:nowrap; }
+  .tablewrap .gtable td .note { font-size:11px; line-height:1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>تحلیل یکجا: ایچیموکو، اخبار، الگوها، پیش‌بینی و خطوط روند</h1>
+  <div class="sub">داده‌ی زنده از والکس · نماد را وارد کنید، مثلاً BTC یا XAUT · گزینه‌های مورد نظر را تیک بزن</div>
+
+  <div class="tabs tabbar">
+    <button type="button" class="tab active" data-tab="analysis">تحلیل ارز</button>
+    <button type="button" class="tab" data-tab="upside">سودآورهای آینده</button>
+    <button type="button" class="tab" data-tab="downside">زیان‌آورهای آینده</button>
+    <button type="button" class="tab" data-tab="portfolio">سبد خرید</button>
+  </div>
+
+  <div id="analysisTab">
+  <form id="f">
+    <input id="q" list="syms" placeholder="BTC را وارد کن و Enter بزن" autocomplete="off" autofocus>
+    <datalist id="syms"></datalist>
+    <select id="tf" title="تایم‌فریم">
+      <option value="1">۱ دقیقه</option>
+      <option value="15">۱۵ دقیقه</option>
+      <option value="60">۱ ساعت</option>
+      <option value="240">۴ ساعت</option>
+      <option value="480">۸ ساعت</option>
+      <option value="720">۱۲ ساعت</option>
+      <option value="1D" selected>۱ روز</option>
+      <option value="2D">۲ روز</option>
+      <option value="3D">۳ روز</option>
+    </select>
+    <button id="go">تحلیل</button>
+  </form>
+
+  <div id="chips" class="opts"></div>
+
+  <div class="opts">
+    <label class="all"><input type="checkbox" id="all"> همه</label>
+    <label><input type="checkbox" name="opt" value="ich" checked> تحلیل ایچیموکو</label>
+    <label><input type="checkbox" name="opt" value="news"> بررسی همراه با اخبار (شامل ایچیموکو)</label>
+    <label><input type="checkbox" name="opt" value="pat"> الگوی کندلی روی نمودار</label>
+    <label><input type="checkbox" name="opt" value="fc"> پیش‌بینی ۷ روز آینده</label>
+    <label><input type="checkbox" name="opt" value="tl"> خط روند و کانال</label>
+    <label><input type="checkbox" name="opt" value="pa"> پرایس‌اکشن (ساختار، سطوح، Sweep)</label>
+  </div>
+
+  <div id="ichOpts" class="opts">
+    <label>تنکان (Tenkan): <input type="number" name="tenkan" value="9" min="2" max="100"></label>
+    <label>کیجون (Kijun): <input type="number" name="kijun" value="26" min="3" max="150"></label>
+    <label>سنکو B (Senkou B): <input type="number" name="senkou_b" value="52" min="4" max="200"></label>
+    <label>جابه‌جایی (Shift): <input type="number" name="shift" value="26" min="1" max="100"></label>
+    <button type="button" id="ichReset" style="padding:8px 14px;font-size:13px">بازگشت به پیش‌فرض</button>
+  </div>
+
+  <div id="newsOpts" class="opts" style="display:none">
+    <label>تعداد خبر:
+      <select id="newsCount" title="تعداد خبر">
+        <option value="5">۵</option>
+        <option value="10">۱۰</option>
+        <option value="15" selected>۱۵</option>
+        <option value="25">۲۵</option>
+        <option value="50">۵۰</option>
+      </select>
+    </label>
+    <div id="newsSources" class="opts" style="margin:0;flex:1"></div>
+    <div style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="feedUrl" placeholder="لینک RSS یک سایت خبری (https://…)" style="flex:1;min-width:240px;font-size:14px;direction:ltr;text-align:left;padding:8px 10px">
+      <button type="button" id="feedAdd" style="padding:8px 14px;font-size:13px">افزودن لینک</button>
+      <div id="feedChips" class="opts" style="margin:0"></div>
+    </div>
+  </div>
+
+  <div id="sections"></div>
+
+  <p class="note">این ابزار فقط یک اندیکاتور (ایچیموکو روی کندل روزانه) را می‌خواند و پیش‌بینی قطعی نیست. نتیجه توصیه‌ی خرید یا فروش نیست.</p>
+  </div>
+
+  <div id="upsidePanel" style="display:none">
+    <div class="opts">
+      <label>مدت سودآوری:
+        <select id="uDays" title="افق زمانی">
+          <option value="1">۱ روز</option>
+          <option value="3">۳ روز</option>
+          <option value="7" selected>۷ روز</option>
+          <option value="14">۱۴ روز</option>
+        </select>
+      </label>
+      <label>مبنای پیش‌بینی:
+        <select id="uDrift" title="مبنا">
+          <option value="trend">روند اخیر ادامه یابد (در بک‌تست دقت را بدتر کرد)</option>
+          <option value="none" selected>بدون روند (فقط نوسان، میانه ≈ قیمت امروز)</option>
+        </select>
+      </label>
+      <label>نوع غربال:
+        <select id="uFilter" title="سخت‌گیرانه یا بدون شرط سابقه">
+          <option value="strict" selected>سخت‌گیرانه: فقط ارزهایی که حکم‌شان در گذشته هم لبه داشته (۰ تا چند ارز)</option>
+          <option value="any">همه‌ی صعودی‌ها، بدون شرط سابقه (چند ارز)</option>
+        </select>
+      </label>
+      <label>تعداد نمایش:
+        <select id="uLimit" title="تعداد ردیف‌ها">
+          <option value="10">۱۰</option>
+          <option value="20" selected>۲۰</option>
+          <option value="50">۵۰</option>
+        </select>
+      </label>
+      <button type="button" id="uRefresh" style="padding:8px 14px;font-size:13px">به‌روزرسانی</button>
+    </div>
+    <div id="upsideOut"></div>
+  </div>
+  <div id="downsidePanel" style="display:none">
+    <div class="opts">
+      <label>مدت زیان‌آوری:
+        <select id="dDays" title="افق زمانی">
+          <option value="1">۱ روز</option>
+          <option value="3">۳ روز</option>
+          <option value="7" selected>۷ روز</option>
+          <option value="14">۱۴ روز</option>
+        </select>
+      </label>
+      <label>مبنای پیش‌بینی:
+        <select id="dDrift" title="مبنا">
+          <option value="trend">روند اخیر ادامه یابد (در بک‌تست دقت را بدتر کرد)</option>
+          <option value="none" selected>بدون روند (فقط نوسان، میانه ≈ قیمت امروز)</option>
+        </select>
+      </label>
+      <label>نوع غربال:
+        <select id="dFilter" title="سخت‌گیرانه یا بدون شرط سابقه">
+          <option value="strict" selected>سخت‌گیرانه: فقط ارزهایی که حکم‌شان در گذشته هم لبه داشته (۰ تا چند ارز)</option>
+          <option value="any">همه‌ی نزولی‌ها، بدون شرط سابقه (چند ارز)</option>
+        </select>
+      </label>
+      <label>تعداد نمایش:
+        <select id="dLimit" title="تعداد ردیف‌ها">
+          <option value="10">۱۰</option>
+          <option value="20" selected>۲۰</option>
+          <option value="50">۵۰</option>
+        </select>
+      </label>
+      <button type="button" id="dRefresh" style="padding:8px 14px;font-size:13px">به‌روزرسانی</button>
+    </div>
+    <div id="downsideOut"></div>
+  </div>
+  <div id="portfolioPanel" style="display:none">
+    <div class="opts">
+      <label>مبلغ:
+        <input id="pAmount" type="text" inputmode="decimal" autocomplete="off" value="10,000,000" style="width:150px;height:auto;padding:6px 8px;font-size:14px">
+      </label>
+      <label>واحد پول:
+        <select id="pCurrency" title="واحد مبلغ">
+          <option value="TMN" selected>تومان</option>
+          <option value="USDT">دلار (USDT)</option>
+        </select>
+      </label>
+      <label>مدت نگهداری:
+        <select id="pDays" title="افق زمانی">
+          <option value="1">۱ روز</option>
+          <option value="3">۳ روز</option>
+          <option value="7" selected>۷ روز</option>
+          <option value="14">۱۴ روز</option>
+        </select>
+      </label>
+      <button type="button" id="pGo" style="padding:8px 16px;font-size:13px">پیشنهاد خرید</button>
+    </div>
+    <div id="portfolioOut"></div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LABEL = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی / بدون روند مشخص" };
+
+fetch("/api/v1/symbols").then(r => r.json()).then(list => {
+  const dl = $("syms");
+  list.forEach(s => { const o = document.createElement("option"); o.value = s.replace(/USDT$/, ""); dl.appendChild(o); });
+});
+
+function fmt(n) { return Number(n).toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 6 : 2 }); }
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function render(d, out) {
+  out.replaceChildren();
+
+  const top = el("div", "card verdict");
+  const left = el("div");
+  left.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت: " + fmt(d.price) + " USDT"));
+  const b = el("div", "badge " + d.verdict, LABEL[d.verdict]);
+  top.append(left, b);
+  out.append(top);
+
+  const sc = el("div", "card");
+  sc.append(el("div", "", "امتیاز: " + d.score + " از " + d.max_score + " (مثبت = صعودی، منفی = نزولی)"));
+  const ul = el("ul");
+  d.reasons.forEach(r => {
+    const li = el("li");
+    li.append(el("span", "", r.text), el("span", r.points > 0 ? "p-pos" : r.points < 0 ? "p-neg" : "p-zero", (r.points > 0 ? "+" : "") + r.points));
+    ul.append(li);
+  });
+  sc.append(ul);
+  if (d.probability_up && d.probability_up.probability_up_pct !== null) {
+    sc.append(el("div", "note", "احتمال صعود در ۷ روز آینده بر اساس سابقه‌ی همین سیگنال روی همین نماد: " +
+      d.probability_up.probability_up_pct.toFixed(0) + "٪ (" + d.probability_up.up_count + " از " +
+      d.probability_up.n + " نمونه‌ی گذشته، میانگین‌گیری‌شده با ۵۰٪)."));
+  }
+  if (d.abstain) {
+    sc.append(el("div", "warn", "⚠ قیمت " + d.cloud_distance_pct.toFixed(0) +
+      "٪ از ابر ایچیموکو فاصله دارد؛ در داده‌های گذشته سیگنال جهتدار در این حالت قابل اعتماد نبوده، پس این حکم پیش‌بینی جهت نیست."));
+  }
+  const p = d.params;
+  if (ichInputs().some(i => p[i.name] !== Number(i.defaultValue))) {
+    sc.append(el("div", "warn", "تنظیمات دلخواه: تنکان (Tenkan) " + p.tenkan + "، کیجون (Kijun) " + p.kijun + "، سنکو B (Senkou B) " + p.senkou_b +
+      "، جابه‌جایی (Shift) " + p.shift + ". آستانه‌ی فاصله از ابر فقط با تنظیمات پیش‌فرض سنجیده شده است."));
+  }
+  out.append(sc);
+
+  const lv = el("div", "card levels");
+  [["تنکان (Tenkan)", d.levels.tenkan], ["کیجون (Kijun)", d.levels.kijun], ["لبه‌ی بالای ابر (Kumo)", d.levels.cloud_top], ["لبه‌ی پایین ابر (Kumo)", d.levels.cloud_bottom]]
+    .forEach(([k, v]) => { const x = el("div", "", k + ": "); x.append(el("b", "", fmt(v))); lv.append(x); });
+  out.append(lv);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); ch.append(cv);
+  const lg = el("div", "legend");
+  [["قیمت", "#e6eaf2"], ["تنکان (Tenkan)", "#38bdf8"], ["کیجون (Kijun)", "#f472b6"], ["ابر (Kumo)", "#22c55e"]].forEach(([k, c]) => {
+    const s = el("span", "", "● " + k); s.style.color = c; lg.append(s);
+  });
+  ch.append(lg); out.append(ch);
+  draw(cv, d.chart);
+  if (d.final) renderNews(d, out);
+}
+
+const NEWS_LABEL = { positive: "مثبت", negative: "منفی", neutral: "خنثی", no_news: "خبری یافت نشد" };
+
+function renderNews(d, out) {
+  const f = d.final, n = d.news, s = n.summary;
+
+  const fin = el("div", "card final");
+  fin.append(el("h2", "", "ارزیابی نهایی (۷۰٪ ایچیموکو + ۳۰٪ اخبار)"));
+  const row = el("div", "verdict");
+  row.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "badge " + f.verdict, LABEL[f.verdict]));
+  fin.append(row);
+  const bar = el("div", "bar"); const mark = el("i");
+  mark.style.left = Math.max(0, Math.min(100, (f.score + 1) * 50)) + "%"; bar.append(mark); fin.append(bar);
+  const bl = el("div", "barlbl"); bl.append(el("span", "", "نزولی (−۱)"), el("span", "", "امتیاز: " + f.score.toFixed(2)), el("span", "", "صعودی (+۱)")); fin.append(bl);
+  const sum = el("div", "", "ایچیموکو: " + LABEL[d.ichimoku_verdict] + " (" + d.score + " از " + d.max_score + ") · اخبار: " + NEWS_LABEL[s.label] +
+    " (" + s.pos + " مثبت، " + s.neg + " منفی، " + s.neutral + " خنثی)");
+  sum.style.cssText = "font-size:13px;margin-top:10px;color:var(--mut)"; fin.append(sum);
+  if (d.probability_up && d.probability_up.probability_up_pct !== null) {
+    const pr = el("div", "", "احتمال صعود در ۷ روز آینده بر اساس سابقه‌ی همین سیگنال: " +
+      d.probability_up.probability_up_pct.toFixed(0) + "٪ (" + d.probability_up.up_count + " از " + d.probability_up.n + " نمونه)");
+    pr.style.cssText = "font-size:13px;margin-top:6px;color:var(--mut)"; fin.append(pr);
+  }
+  if (d.abstain) {
+    fin.append(el("div", "warn", "⚠ قیمت " + d.cloud_distance_pct.toFixed(0) +
+      "٪ از ابر ایچیموکو فاصله دارد؛ در داده‌های گذشته سیگنال جهتدار در این حالت قابل اعتماد نبوده، پس این حکم پیش‌بینی جهت نیست."));
+  }
+  if (f.agree === false) fin.append(el("div", "warn", "⚠ اخبار و ایچیموکو با هم هم‌جهت نیستند؛ اطمینان به این نتیجه کمتر است."));
+  if (f.agree === true) fin.append(el("div", "warn", "اخبار و ایچیموکو هم‌جهت‌اند."));
+  if (n.error) fin.append(el("div", "warn", n.error));
+  out.prepend(fin);
+
+  const nc = el("div", "card");
+  const picked = n.sources && n.sources.length ? " · منابع: " + n.sources.join("، ") : "";
+  nc.append(el("div", "", "اخبار ۷ روز اخیر (" + n.items.length + ")" + picked));
+  nc.firstChild.style.marginBottom = "8px";
+  if (!n.items.length) nc.append(el("div", "note", "خبری پیدا نشد."));
+  n.items.forEach(it => {
+    const row = el("div", "ni");
+    const tag = el("span", "tag s" + it.sentiment, it.sentiment > 0 ? "مثبت" : it.sentiment < 0 ? "منفی" : "خنثی");
+    row.append(tag);
+    if (it.link) { const a = el("a", "", it.title); a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer"; row.append(a); }
+    else row.append(document.createTextNode(it.title));
+    const when = it.ts ? new Date(it.ts * 1000).toLocaleDateString("en-GB") : "";
+    row.append(el("small", "", [it.source, when].filter(Boolean).join(" · ")));
+    nc.append(row);
+  });
+  nc.append(el("p", "note", "احساس خبرها فقط از روی کلمات کلیدی در تیتر حدس زده می‌شود (نه فهم واقعی متن) و دقتش آزمایش نشده است."));
+  out.append(nc);
+}
+
+function draw(cv, c) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const all = [].concat(c.close, c.tenkan, c.kijun, c.span_a, c.span_b).filter(v => v !== null);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const pad = (hi - lo) * 0.05 || 1; lo -= pad; hi += pad;
+  const n = c.close.length;
+  const x = (i) => 8 + (W - 16) * i / (n - 1);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+
+  // cloud (fill between span_a and span_b where both exist)
+  for (let i = 0; i < n - 1; i++) {
+    const a0 = c.span_a[i], b0 = c.span_b[i], a1 = c.span_a[i + 1], b1 = c.span_b[i + 1];
+    if ([a0, b0, a1, b1].some(v => v === null)) continue;
+    g.fillStyle = (a0 + a1 >= b0 + b1) ? "rgba(34,197,94,.22)" : "rgba(239,68,68,.22)";
+    g.beginPath(); g.moveTo(x(i), y(a0)); g.lineTo(x(i + 1), y(a1)); g.lineTo(x(i + 1), y(b1)); g.lineTo(x(i), y(b0)); g.closePath(); g.fill();
+  }
+  const line = (arr, color, w) => {
+    g.strokeStyle = color; g.lineWidth = w; g.beginPath(); let on = false;
+    arr.forEach((v, i) => { if (v === null) { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; });
+    g.stroke();
+  };
+  line(c.tenkan, "#38bdf8", 1.3); line(c.kijun, "#f472b6", 1.3); line(c.close, "#e6eaf2", 2);
+}
+
+const BIAS_FA = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی" };
+
+function renderPatterns(d, out) {
+  out.replaceChildren();
+  const top = el("div", "card verdict");
+  top.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت: " + fmt(d.price) + " USDT"));
+  out.append(top);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); ch.append(cv);
+  const lg = el("div", "legend");
+  lg.append(el("span", "", "▲ الگوی صعودی (زیر کندل)"), el("span", "", "▼ الگوی نزولی (روی کندل)"), el("span", "", "● خنثی"));
+  ch.append(lg); out.append(ch);
+  drawPatterns(cv, d.candles, d.patterns);
+
+  const list = el("div", "card");
+  list.append(el("div", "", "الگوهای ۶۰ روز اخیر (" + d.patterns.length + ")"));
+  list.firstChild.style.marginBottom = "8px";
+  if (!d.patterns.length) list.append(el("div", "note", "در ۶۰ روز اخیر هیچ الگوی کندلی تشخیص داده نشد."));
+  d.patterns.slice().reverse().forEach(p => {
+    const row = el("div", "ni");
+    row.append(el("span", "tag s" + (p.bias === "bullish" ? "1" : p.bias === "bearish" ? "-1" : "0"), BIAS_FA[p.bias]));
+    row.append(document.createTextNode(p.fa + "  "));
+    const when = new Date(p.t * 1000).toLocaleDateString("en-GB");
+    row.append(el("small", "", when + " · " + (p.days_ago === 0 ? "امروز" : p.days_ago + " روز قبل") + " · " + p.en));
+    list.append(row);
+  });
+  list.append(el("p", "note", "قواعد تشخیص تقریبی‌اند. در backtest روزانه، این الگوها روی داده‌ی والکس سیگنال مفیدی نشان ندادند (بخش مستند الگوها را ببینید)."));
+  out.append(list);
+}
+
+function drawPatterns(cv, cs, pats) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const n = cs.length;
+  let lo = Math.min(...cs.map(c => c.l)), hi = Math.max(...cs.map(c => c.h));
+  const pad = (hi - lo) * 0.12 || 1; lo -= pad; hi += pad;
+  const cw = (W - 16) / n;
+  const x = (i) => 8 + cw * (i + 0.5);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+  const up = "#22c55e", down = "#ef4444";
+
+  cs.forEach((c, i) => {
+    const col = c.c >= c.o ? up : down;
+    g.strokeStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x(i), y(c.h)); g.lineTo(x(i), y(c.l)); g.stroke();
+    const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
+    g.fillStyle = col;
+    g.fillRect(x(i) - Math.max(1, cw * 0.3), top, Math.max(2, cw * 0.6), Math.max(1, bot - top));
+  });
+
+  const perIdx = {};
+  pats.forEach(p => {
+    const c = cs[p.x];
+    if (!c) return;
+    const k = perIdx[p.x] = (perIdx[p.x] || 0) + 1;
+    const cx = x(p.x);
+    const color = p.bias === "bullish" ? up : p.bias === "bearish" ? down : "#f59e0b";
+    const lift = 14 * k;
+    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 1.5;
+    g.strokeRect(cx - cw / 2 - 2, y(c.h) - 4, cw + 4, y(c.l) - y(c.h) + 8);
+    g.beginPath();
+    if (p.bias === "bullish") {
+      const ty = y(c.l) + 6 + lift;
+      g.moveTo(cx, ty - 7); g.lineTo(cx - 5, ty); g.lineTo(cx + 5, ty); g.closePath(); g.fill();
+      g.font = "11px BYekan, Tahoma, sans-serif"; g.textAlign = "center"; g.fillText(p.fa, cx, ty + 12);
+    } else {
+      const ty = y(c.h) - 6 - lift;
+      g.moveTo(cx, ty + 7); g.lineTo(cx - 5, ty); g.lineTo(cx + 5, ty); g.closePath(); g.fill();
+      g.font = "11px BYekan, Tahoma, sans-serif"; g.textAlign = "center"; g.fillText(p.fa, cx, ty - 6);
+    }
+  });
+}
+
+function renderForecast(d, out) {
+  out.replaceChildren();
+  const last = d.bands[d.bands.length - 1];
+  const chg = (v) => (100 * (v / d.price - 1)).toFixed(1) + "%";
+  const top = el("div", "card verdict");
+  top.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت امروز: " + fmt(d.price) + " USDT"));
+  out.append(top);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); ch.append(cv);
+  const lg = el("div", "legend");
+  lg.append(el("span", "", "● قیمت گذشته"), el("span", "", "● میانه‌ی پیش‌بینی"), el("span", "", "▮ بازه‌ی ۸۰٪ (p10 تا p90)"));
+  lg.children[0].style.color = "#e6eaf2"; lg.children[1].style.color = "#38bdf8"; lg.children[2].style.color = "rgba(56,189,248,.35)";
+  ch.append(lg); out.append(ch);
+  drawForecast(cv, d);
+
+  const sum = el("div", "card");
+  sum.append(el("div", "", "پیش‌بینی روز ۷ام:"));
+  const ul = el("ul"); ul.style.marginTop = "8px";
+  [["بازه‌ی پایین (p10)", fmt(last.p10), chg(last.p10)],
+   ["میانه (p50)", fmt(last.p50), chg(last.p50)],
+   ["بازه‌ی بالا (p90)", fmt(last.p90), chg(last.p90)]].forEach(([k, v, c]) => {
+    const li = el("li"); li.append(el("span", "", k), el("span", "", v + "  (" + c + ")")); ul.append(li);
+  });
+  sum.append(ul);
+  out.append(sum);
+
+  const cal = d.calibration;
+  const warn = el("div", "card");
+  warn.append(el("div", "", "صحت این روش روی داده‌ی گذشته‌ی همین نماد:"));
+  warn.append(el("div", "note", "بازه‌ی ۸۰٪ در " + cal.coverage_pct.toFixed(0) + "٪ موارد واقعاً شامل قیمت بعدی بوده است (هدف ۸۰٪). " +
+    "جهت میانه در " + cal.direction_pct.toFixed(0) + "٪ موارد درست بوده است (شانس تصادفی ۵۰٪)."));
+  warn.append(el("p", "note", "این یک محدوده‌ی احتمالی بر پایه‌ی نوسان گذشته است، نه پیش‌بینی جهت. میانه تقریباً همان قیمت امروز است، چون فرض کرده‌ایم روند ادامه نمی‌یابد. توصیه‌ی معامله نیست."));
+  out.append(warn);
+}
+
+function drawForecast(cv, d) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const hc = d.history.close, nb = d.bands.length;
+  const all = hc.concat(d.bands.flatMap(b => [b.p10, b.p90]));
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const total = hc.length + nb;
+  const x = (i) => 8 + (W - 16) * i / (total - 1);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+  const start = hc.length - 1;
+
+  g.fillStyle = "rgba(56,189,248,.2)";
+  g.beginPath();
+  g.moveTo(x(start), y(d.price));
+  d.bands.forEach((b, k) => g.lineTo(x(start + k + 1), y(b.p90)));
+  for (let k = nb - 1; k >= 0; k--) g.lineTo(x(start + k + 1), y(d.bands[k].p10));
+  g.closePath(); g.fill();
+
+  g.strokeStyle = "#e6eaf2"; g.lineWidth = 2; g.beginPath();
+  hc.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))));
+  g.stroke();
+
+  g.strokeStyle = "#38bdf8"; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath();
+  g.moveTo(x(start), y(d.price));
+  d.bands.forEach((b, k) => g.lineTo(x(start + k + 1), y(b.p50)));
+  g.stroke(); g.setLineDash([]);
+}
+
+let manual = [];   // user-drawn segments: {a:{i,p}, b:{i,p}}
+let tlView = null; // last drawn chart state, for click → (index, price) mapping
+
+function renderLines(d, out) {
+  out.replaceChildren();
+  manual = [];
+  const top = el("div", "card verdict");
+  top.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت: " + fmt(d.price) + " USDT"));
+  out.append(top);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); cv.style.cursor = "crosshair"; cv.style.height = "340px"; ch.append(cv);
+  const lg = el("div", "legend");
+  const legend = [["کندل‌ها", "#e6eaf2"], ["خط روند حمایت", "#22c55e"], ["خط روند مقاومت", "#ef4444"], ["کانال", "#f59e0b"], ["خط دستی", "#38bdf8"]];
+  legend.forEach(([k, c]) => { const s = el("span", "", "● " + k); s.style.color = c; lg.append(s); });
+  const clr = el("button", "", "پاک کردن خطوط دستی");
+  clr.style.cssText = "padding:4px 10px;font-size:12px;margin-right:auto;";
+  clr.type = "button";
+  clr.addEventListener("click", () => { manual = []; redrawLines(cv, d); });
+  lg.append(clr);
+  ch.append(lg); out.append(ch);
+  cv.addEventListener("click", (ev) => {
+    const r = cv.getBoundingClientRect();
+    const px = ev.clientX - r.left, py = ev.clientY - r.top;
+    const pt = tlView.toData(px, py);
+    const last = manual[manual.length - 1];
+    if (!last || last.b) manual.push({ a: pt, b: null });
+    else last.b = pt;
+    redrawLines(cv, d);
+  });
+  redrawLines(cv, d);
+
+  const list = el("div", "card");
+  list.append(el("div", "", "خطوط خودکار (" + d.lines.length + ")"));
+  list.firstChild.style.marginBottom = "8px";
+  if (!d.lines.length) list.append(el("div", "note", "در ۱۲۰ روز اخیر خط روند معتبری پیدا نشد (نقطه‌های محوری کافی نیستند یا خط خیلی از قیمت فاصله دارد)."));
+  const KIND = { support: "خط روند حمایت (صعودی)", resistance: "خط روند مقاومت" };
+  d.lines.forEach(l => {
+    const row = el("div", "ni");
+    const brk = l.broken ? (l.broken === "below" ? " · شکسته‌شده به پایین" : " · شکسته‌شده به بالا") : " · دست‌نخورده";
+    row.append(document.createTextNode(KIND[l.kind] + brk));
+    row.append(el("small", "", "شیب: " + l.slope_pct_per_day.toFixed(2) + "٪ در روز · کانال موازی هم رسم شده است"));
+    list.append(row);
+  });
+  list.append(el("p", "note", "خطوط خودکار از نقاط محوری (سقف و کف‌های تأییدشده) ساخته می‌شوند. برای رسم دستی، دو نقطه روی نمودار کلیک کن؛ خط آبی ساخته می‌شود. شکستن خط صرفاً به معنی وضعیت آخرین کندل است، نه سیگنال معاملاتی."));
+  out.append(list);
+}
+
+function redrawLines(cv, d) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = d.candles, n = cs.length;
+  let lo = Math.min(...cs.map(c => c.l)), hi = Math.max(...cs.map(c => c.h));
+  const all = [lo, hi];
+  d.lines.forEach(l => { all.push(l.channel[0][1], l.channel[1][1], l.trend[0][1], l.trend[1][1]); });
+  lo = Math.min(...all); hi = Math.max(...all);
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const cw = (W - 16) / n;
+  const x = (i) => 8 + cw * (i + 0.5);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+  const xi = (px) => (px - 8) / cw - 0.5;
+  const pv = (py) => lo + (H - 8 - py) / (H - 16) * (hi - lo);
+  tlView = { toData: (px, py) => ({ i: xi(px), p: pv(py) }) };
+
+  cs.forEach((c, i) => {
+    const col = c.c >= c.o ? "#22c55e" : "#ef4444";
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x(i), y(c.h)); g.lineTo(x(i), y(c.l)); g.stroke();
+    const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
+    g.fillRect(x(i) - Math.max(1, cw * 0.3), top, Math.max(2, cw * 0.6), Math.max(1, bot - top));
+  });
+
+  const seg = (a, b, color, dash, width) => {
+    g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []);
+    g.beginPath(); g.moveTo(x(a[0]), y(a[1])); g.lineTo(x(b[0]), y(b[1])); g.stroke(); g.setLineDash([]);
+  };
+  d.lines.forEach(l => {
+    const trendColor = l.kind === "support" ? "#22c55e" : "#ef4444";
+    seg(l.channel[0], l.channel[1], "#f59e0b", [5, 4], 1.2);
+    seg(l.trend[0], l.trend[1], trendColor, [], 2);
+  });
+  manual.forEach(m => {
+    if (!m.b) return;
+    seg([m.a.i, m.a.p], [m.b.i, m.b.p], "#38bdf8", [], 2);
+  });
+}
+
+function renderPriceAction(d, out) {
+  out.replaceChildren();
+  const BIAS = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی" };
+  const TREND = { up: "روند صعودی (HH + HL)", down: "روند نزولی (LH + LL)", range: "رنج / بدون ساختار مشخص" };
+  const st = d.structure;
+  const top = el("div", "card verdict");
+  top.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")),
+             el("div", "price", "قیمت: " + fmt(d.price) + " USDT"),
+             el("div", "", "سوگیری پرایس‌اکشن: " + BIAS[d.bias]));
+  out.append(top);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); cv.style.height = "340px"; ch.append(cv);
+  const lg = el("div", "legend");
+  [["کندل‌ها", "#e6eaf2"], ["سطح حمایت", "#22c55e"], ["سطح مقاومت", "#ef4444"], ["سقف/کف محوری", "#f59e0b"], ["Sweep", "#38bdf8"]]
+    .forEach(([k, c]) => { const s = el("span", "", "● " + k); s.style.color = c; lg.append(s); });
+  ch.append(lg); out.append(ch);
+
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = d.candles, n = cs.length;
+  let lo = Math.min(...cs.map(c => c.l)), hi = Math.max(...cs.map(c => c.h));
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const cw = (W - 16) / n;
+  const x = (i) => 8 + cw * (i + 0.5);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+  d.levels.forEach(l => {
+    if (l.price < lo || l.price > hi) return;
+    g.strokeStyle = l.kind === "support" ? "#22c55e" : "#ef4444";
+    g.globalAlpha = Math.min(1, 0.3 + 0.2 * l.touches); g.lineWidth = 1 + Math.min(2, l.touches - 1);
+    g.setLineDash([6, 4]); g.beginPath(); g.moveTo(8, y(l.price)); g.lineTo(W - 8, y(l.price)); g.stroke();
+    g.setLineDash([]); g.globalAlpha = 1;
+  });
+  cs.forEach((c, i) => {
+    const col = c.c >= c.o ? "#22c55e" : "#ef4444";
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x(i), y(c.h)); g.lineTo(x(i), y(c.l)); g.stroke();
+    const t = y(Math.max(c.o, c.c)), b = y(Math.min(c.o, c.c));
+    g.fillRect(x(i) - Math.max(1, cw * 0.3), t, Math.max(2, cw * 0.6), Math.max(1, b - t));
+  });
+  g.fillStyle = "#f59e0b";
+  d.swings.forEach(s => { g.beginPath(); g.arc(x(s.i), y(s.price) + (s.kind === "H" ? -6 : 6), 2.5, 0, 7); g.fill(); });
+  g.strokeStyle = "#38bdf8"; g.lineWidth = 2;
+  d.sweeps.forEach(s => {
+    g.beginPath(); g.arc(x(s.i), y(s.kind === "bullish" ? cs[s.i].l : cs[s.i].h) + (s.kind === "bullish" ? 10 : -10), 5, 0, 7); g.stroke();
+  });
+
+  const info = el("div", "card");
+  const row = (a, b) => { const r = el("div", "ni"); r.append(document.createTextNode(a)); if (b) r.append(el("small", "", b)); info.append(r); };
+  row("ساختار بازار: " + TREND[st.trend]);
+  if (st.bos) row("شکست ساختار (BOS) " + (st.bos.dir === "up" ? "صعودی" : "نزولی"), "بسته‌شدن آخرین کندل فراتر از " + fmt(st.bos.level) + " در جهت روند");
+  if (st.choch) row("تغییر کاراکتر (CHoCH) " + (st.choch.dir === "up" ? "صعودی" : "نزولی"), "بسته‌شدن فراتر از " + fmt(st.choch.level) + " خلاف روند قبلی؛ اولین نشانه‌ی برگشت");
+  if (d.nearest_resistance) row("نزدیک‌ترین مقاومت: " + fmt(d.nearest_resistance.price), d.nearest_resistance.touches + " برخورد");
+  if (d.nearest_support) row("نزدیک‌ترین حمایت: " + fmt(d.nearest_support.price), d.nearest_support.touches + " برخورد");
+  if (!d.sweeps.length) row("Liquidity Sweep در ۱۵ کندل اخیر: ندارد");
+  d.sweeps.forEach(s => row("Liquidity Sweep " + (s.kind === "bullish" ? "صعودی (کف شکسته و برگشت)" : "نزولی (سقف شکسته و برگشت)"),
+    (cs.length - 1 - s.i) + " کندل پیش · سطح " + fmt(s.level)));
+  info.append(el("p", "note", "سقف و کف‌های محوری با پنجره‌ی ۳ کندلی تأیید می‌شوند و به آینده وابسته نیستند. این‌ها توصیف وضعیت قیمت هستند، نه سیگنال خرید و فروش؛ بک‌تست نشده‌اند."));
+  out.append(info);
+}
+
+const OPTS = {
+  ich:  { label: "تحلیل ایچیموکو",       url: "/api/v1/analyze",      fn: render },
+  news: { label: "بررسی با اخبار",        url: "/api/v1/analyze-news", fn: render, wide: true },
+  pat:  { label: "الگوی کندلی",           url: "/api/v1/patterns",     fn: renderPatterns },
+  fc:   { label: "پیش‌بینی ۷ روز آینده",  url: "/api/v1/forecast",     fn: renderForecast },
+  tl:   { label: "خط روند و کانال",       url: "/api/v1/lines",        fn: renderLines, wide: true },
+  pa:   { label: "پرایس‌اکشن",            url: "/api/v1/price-action", fn: renderPriceAction, wide: true },
+};
+
+const optBoxes = () => [...document.querySelectorAll("input[name=opt]")];
+$("all").addEventListener("change", (e) => { optBoxes().forEach(b => b.checked = e.target.checked); syncNewsOpts(); });
+optBoxes().forEach(b => b.addEventListener("change", () => {
+  $("all").checked = optBoxes().every(x => x.checked);
+  syncNewsOpts();
+}));
+
+const selected = [];   // chosen coins, e.g. ["BTC", "XAUT"]
+
+const ichInputs = () => [...document.querySelectorAll("#ichOpts input")];
+const ichQuery = () => ichInputs().map(i => "&" + i.name + "=" + encodeURIComponent(i.value)).join("");
+$("ichReset").addEventListener("click", () => ichInputs().forEach(i => i.value = i.defaultValue));
+$("all").addEventListener("change", syncIchOpts);
+optBoxes().forEach(b => b.addEventListener("change", syncIchOpts));
+
+function syncIchOpts() {
+  const on = optBoxes().some(b => (b.value === "ich" || b.value === "news") && b.checked);
+  $("ichOpts").style.display = on ? "flex" : "none";
+}
+
+function syncNewsOpts() {
+  const on = optBoxes().some(b => b.value === "news" && b.checked);
+  $("newsOpts").style.display = on ? "flex" : "none";
+  if (on && !$("newsSources").dataset.loaded) loadNewsSources();
+}
+
+const feeds = [];   // user-added RSS links, sent with every news request
+
+function feedQuery() { return feeds.length ? "&feeds=" + encodeURIComponent(feeds.join(",")) : ""; }
+
+function renderFeeds() {
+  const box = $("feedChips"); box.replaceChildren();
+  feeds.forEach((u, idx) => {
+    const chip = el("label");
+    chip.append(el("span", "", new URL(u).hostname));
+    const x = el("button", "", "×");
+    x.type = "button";
+    x.style.cssText = "padding:0 6px;font-size:14px;background:transparent;color:var(--mut);";
+    x.addEventListener("click", () => { feeds.splice(idx, 1); renderFeeds(); loadNewsSources(true); });
+    chip.append(x);
+    box.append(chip);
+  });
+}
+
+$("feedAdd").addEventListener("click", () => {
+  const u = $("feedUrl").value.trim();
+  if (!/^https?:\/\/\S+$/i.test(u)) { alert("لینک باید با http:// یا https:// شروع شود."); return; }
+  if (feeds.length >= 3) { alert("حداکثر ۳ لینک."); return; }
+  if (!feeds.includes(u)) feeds.push(u);
+  $("feedUrl").value = "";
+  renderFeeds();
+  loadNewsSources(true);
+});
+
+async function loadNewsSources(force) {
+  const box = $("newsSources");
+  const coin = selected[0];
+  if (!coin) {
+    box.replaceChildren(el("span", "note", "اول یک نماد اضافه کن تا منابع خبری‌اش بارگذاری شود."));
+    return;
+  }
+  if (force) delete box.dataset.loaded;
+  box.replaceChildren(el("span", "note", "در حال دریافت منابع خبری…"));
+  try {
+    const r = await fetch("/api/v1/news-sources?symbol=" + encodeURIComponent(coin + "USDT") + feedQuery());
+    const list = await r.json();
+    if (!r.ok || !Array.isArray(list)) throw new Error();
+    box.replaceChildren();
+    box.dataset.loaded = coin;
+    const allLab = el("label", "all");
+    const allCb = el("input"); allCb.type = "checkbox"; allCb.id = "srcAll";
+    allLab.append(allCb, el("span", "", "همه منابع"));
+    box.append(allLab);
+    const boxes = [];
+    list.forEach(s => {
+      const lab = el("label");
+      const cb = el("input"); cb.type = "checkbox"; cb.value = s.name; cb.dataset.src = "1";
+      lab.append(cb, el("span", "", s.name + " (" + s.count + ")"));
+      boxes.push(cb); box.append(lab);
+    });
+    if (!list.length) box.append(el("span", "note", "منبعی پیدا نشد؛ همه‌ی خبرها نمایش داده می‌شود."));
+    allCb.addEventListener("change", () => boxes.forEach(b => b.checked = allCb.checked));
+    boxes.forEach(b => b.addEventListener("change", () => { allCb.checked = boxes.every(x => x.checked); }));
+  } catch {
+    box.replaceChildren(el("span", "note", "دریافت فهرست منابع ناموفق بود؛ همه‌ی منابع استفاده می‌شود."));
+  }
+}
+
+function normCoin(v) { return v.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/(USDT|TMN)$/, ""); }
+
+function renderChips() {
+  const box = $("chips"); box.replaceChildren();
+  selected.forEach((c, idx) => {
+    const chip = el("label");
+    chip.append(el("span", "", c));
+    const x = el("button", "", "×");
+    x.type = "button";
+    x.style.cssText = "padding:0 6px;font-size:14px;background:transparent;color:var(--mut);";
+    x.addEventListener("click", () => { selected.splice(idx, 1); renderChips(); });
+    chip.append(x);
+    box.append(chip);
+  });
+  const ns = $("newsSources");
+  if ($("newsOpts").style.display !== "none" && ns.dataset.loaded !== (selected[0] || "")) loadNewsSources();
+}
+
+function addCoin() {
+  const c = normCoin($("q").value);
+  $("q").value = "";
+  if (c && !selected.includes(c)) selected.push(c);
+  renderChips();
+}
+
+$("q").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); addCoin(); }
+});
+$("q").addEventListener("change", addCoin);   // picking from the datalist
+
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  addCoin();
+  if (!selected.length) return;
+  const picked = optBoxes().filter(b => b.checked).map(b => b.value);
+  const host = $("sections"); host.replaceChildren();
+  if (!picked.length) { host.append(el("div", "card err", "حداقل یک گزینه را تیک بزن.")); return; }
+  // the news option already includes the Ichimoku verdict, so skip the plain one
+  const list = picked.includes("news") ? picked.filter(k => k !== "ich") : picked;
+  const tf = $("tf").value;
+  $("go").disabled = true;
+  const jobs = [];
+  selected.forEach(coin => {
+    const block = el("div", "sec wide");
+    block.append(el("h2", "", coin + " · " + ({"1":"۱ دقیقه","15":"۱۵ دقیقه","60":"۱ ساعت","240":"۴ ساعت","480":"۸ ساعت","720":"۱۲ ساعت","1D":"۱ روز","2D":"۲ روز","3D":"۳ روز"})[tf]));
+    block.firstChild.style.cssText = "font-size:17px;margin:18px 0 8px;";
+    const grid = el("div", "");
+    grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;align-items:start;";
+    block.append(grid);
+    host.append(block);
+    list.forEach(key => {
+      const cfg = OPTS[key];
+      const sec = el("section", "sec" + (cfg.wide ? " wide" : ""));
+      sec.style.gridColumn = cfg.wide ? "1 / -1" : "";
+      sec.append(el("div", "card", cfg.label + ": در حال دریافت…"));
+      grid.append(sec);
+      jobs.push((async () => {
+        try {
+          let url = cfg.url + "?symbol=" + encodeURIComponent(coin + "USDT") + "&resolution=" + encodeURIComponent(tf);
+          if (key === "ich" || key === "news") url += ichQuery();
+          if (key === "news") {
+            url += "&news_count=" + encodeURIComponent($("newsCount").value);
+            const srcs = [...document.querySelectorAll("#newsSources input[data-src]:checked")].map(b => b.value);
+            if (srcs.length) url += "&sources=" + encodeURIComponent(srcs.join(","));
+            url += feedQuery();
+          }
+          const r = await fetch(url);
+          const d = await r.json();
+          if (!r.ok) sec.replaceChildren(el("div", "card err", cfg.label + ": " + (d.error || "خطا")));
+          else cfg.fn(d, sec);
+        } catch {
+          sec.replaceChildren(el("div", "card err", cfg.label + ": ارتباط با برنامه برقرار نشد."));
+        }
+      })());
+    });
+  });
+  await Promise.all(jobs);
+  $("go").disabled = false;
+});
+
+function fmtVol(v) {
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+  return v.toFixed(0);
+}
+function pct(v) { return v === null || v === undefined ? "—" : (v > 0 ? "+" : "") + v.toFixed(1) + "٪"; }
+
+async function loadScreen(down) {
+  const P = down ? "d" : "u";
+  const out = $(down ? "downsideOut" : "upsideOut");
+  const busy = el("div", "card", "در حال بررسی همه‌ی ارزهای والکس (حدود ۱۵ ثانیه)…");
+  out.replaceChildren(busy);
+  const q = new URLSearchParams({ days: $(P + "Days").value, drift: $(P + "Drift").value, filter: $(P + "Filter").value, limit: $(P + "Limit").value });
+  let r, d;
+  try { r = await fetch((down ? "/api/v1/downside?" : "/api/v1/upside?") + q); d = await r.json(); }
+  catch { out.replaceChildren(el("div", "card err", "ارتباط با برنامه برقرار نشد.")); return; }
+  if (!r.ok) { out.replaceChildren(el("div", "card err", d.error || "خطا")); return; }
+
+  const card = el("div", "card");
+  const title = el("div", "", (down ? "ارزهایی با بیشترین احتمال زیان در " : "ارزهایی با بیشترین احتمال سود در ") + d.days + " روز آینده (" + d.rows.length + " از " + d.total + " ارزِ واجد شرط)");
+  title.style.marginBottom = "8px";
+  card.append(title);
+  if (!d.rows.length) {
+    card.append(el("div", "note", (down ? "امروز هیچ ارزی همه‌ی شرط‌ها را ندارد (حکم ایچیموکو نزولی و سابقه‌ی نزول‌های همین حکم روی خود آن ارز)." : "امروز هیچ ارزی همه‌ی شرط‌ها را ندارد (حکم ایچیموکو صعودی و سابقه‌ی برنده‌ی همین حکم روی خود آن ارز).")));
+  } else {
+    const table = el("table", "gtable");
+    const head = el("tr");
+    ["#", "ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "امتیاز ایچیموکو", "RSI", "پرایس‌اکشن", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", ""].forEach((h, k) => {
+      head.append(el("th", k >= 2 && k <= 11 ? "num" : "", h));
+    });
+    table.append(head);
+    d.rows.forEach((x, k) => {
+      const tr = el("tr");
+      tr.append(el("td", "num", String(k + 1)));
+      const name = el("td", "");
+      const a = el("a", "", x.symbol.replace(/USDT$/, "") + (x.fa ? " · " + x.fa : ""));
+      a.href = "#"; a.addEventListener("click", (ev) => { ev.preventDefault(); analyzeFromUpside(x.base); });
+      name.append(a); tr.append(name);
+      tr.append(el("td", "num", fmt(x.price)));
+      const tgt = el("td", x.expected_pct > 0 ? "num up" : x.expected_pct < 0 ? "num down" : "num");
+      const tb = el("b", "", targetPrice(x.price, x.expected_pct));
+      tgt.append(tb);
+      tgt.append(el("div", "note", signedPct(x.expected_pct) + " · بازه " + targetPrice(x.price, x.downside_p10_pct) + " تا " + targetPrice(x.price, x.upside_p90_pct)));
+      tr.append(tgt);
+      tr.append(el("td", "num", x.score + " از 6"));
+      tr.append(el("td", "num", x.rsi == null ? "—" : x.rsi.toFixed(0)));
+      const paFa = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی" }[x.pa_bias] || "—";
+      const paAligned = x.pa_bias === (down ? "bearish" : "bullish");
+      const paContra = x.pa_bias === (down ? "bullish" : "bearish");
+      tr.append(el("td", paAligned ? "num up" : paContra ? "num down" : "num", paFa));
+      tr.append(el("td", "num", x.hist_pct.toFixed(0) + "٪ (" + x.hist_n + " نمونه)" +
+        ($(P + "Filter").value === "any" && x.hist_pct <= 50 ? " · بدون لبه" : "")));
+      const cls = (v) => v > 0 ? "num up" : v < 0 ? "num down" : "num";
+      [x.upside_p90_pct, x.expected_pct, x.downside_p10_pct].forEach(v => {
+        const td = el("td", cls(v), pct(v));
+        td.append(el("div", "note", "→ " + targetPrice(x.price, v)));
+        tr.append(td);
+      });
+      tr.append(el("td", "num", (x.potential * 100).toFixed(0)));
+      const act = el("td", "");
+      const btn = el("button", "", "تحلیل");
+      btn.type = "button"; btn.style.cssText = "padding:4px 12px;font-size:12px;";
+      btn.addEventListener("click", () => analyzeFromUpside(x.base));
+      act.append(btn); tr.append(act);
+      table.append(tr);
+    });
+    const wrap = el("div", "tablewrap");
+    wrap.append(table);
+    card.append(wrap);
+  }
+  card.append(el("p", "note", (down ? "روش (زیان‌آورها، آینه‌ی سودآورها): فقط ارزهایی می‌مانند که حکم ایچیموکوشان نزولی است و همین حکم در گذشته‌ی خود آن ارز در همین افق بیشتر وقت‌ها (بیش از ۵۰٪) به نزول منتهی شده. «پتانسیل» = احتمال سابقه‌ای نزول × درصد فاصله‌ی کف محتمل (p10) تا قیمت امروز؛ اگر کف بالای قیمت امروز باشد صفر است. این هشدار آماری است، نه توصیه‌ی فروش یا شورت. " : "روش: مدت سودآوری را انتخاب کنید (پیش‌فرض ۷ روز). برای هر ارز حکم ایچیموکو (کندل روزانه) محاسبه می‌شود؛ فقط ارزهایی می‌مانند که حکمشان صعودی است، قیمت خیلی از ابر دور نیست، و همین حکم در گذشته‌ی خود آن ارز، در همان افق زمانی انتخابی، بیشتر وقت‌ها (بیش از ۵۰٪) به صعود منتهی شده. بعد بازه‌ی همان تعداد روز از نوسان اخیر ارز تخمین زده می‌شود؛ در حالت «روند ادامه یابد» کل بازه به اندازه‌ی روند اخیر ارز جابه‌جا می‌شود، و در حالت «بدون روند» بازه فقط نوسان را نشان می‌دهد و می‌تواند پایین‌تر یا بالاتر از قیمت امروز باشد. «پتانسیل» = احتمال سابقه‌ای × درصد فاصله‌ی سقف محتمل از قیمت امروز؛ اگر سقف زیر قیمت امروز باشد صفر حساب می‌شود. در حالت «همه‌ی صعودی‌ها» شرط سابقه برداشته می‌شود، پس ارزهایی هم می‌آیند که حکم‌شان در گذشته لبه نداشته است؛ این‌ها صرفاً بر اساس نوسان و روند اخیر رتبه‌بندی می‌شوند و قابل‌اعتمادتر نیستند. ") +
+    "ترتیب فیلتر در حالت «سخت‌گیرانه»: ایچیموکو (روند)، سپس RSI (" + (down ? "۳۰ تا ۶۰" : "۴۰ تا ۷۰") + ")، سپس پرایس‌اکشن (ساختار قیمت نباید خلاف جهت باشد). " +
+    "این یک غربال آماری روی داده‌ی گذشته است، نه پیش‌بینی قطعی؛ارزهای کوچک نوسان بیشتری دارند و ممکن است سقف محتمل محقق نشود. " +
+    "در این اجرا " + d.screened + " ارز بررسی شد؛ " + d.errors + " ارز داده‌ی کافی یا معتبر نداشت."));
+  out.replaceChildren(card);
+}
+
+function loadUpside() { return loadScreen(false); }
+function loadDownside() { return loadScreen(true); }
+
+function fmtToman(v) { return v === null || v === undefined ? "—" : Math.round(v).toLocaleString("en-US") + " تومان"; }
+function fmtUsdt(v) { return Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " USDT"; }
+function fmtNum(v) { return Number(v).toLocaleString("en-US"); }
+function fmtPrice(n) {
+  if (n >= 1) return Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (n >= 0.001) return Number(n).toLocaleString("en-US", { maximumFractionDigits: 6 });
+  return Number(n).toLocaleString("en-US", { maximumSignificantDigits: 3 });
+}
+function targetPrice(price, pct) { return fmtPrice(price * (1 + pct / 100)); }
+function pctCell(cls, price, pctVal) {
+  const td = el("td", cls, signedPct(pctVal));
+  td.append(el("div", "note", "→ " + targetPrice(price, pctVal)));
+  return td;
+}
+function signedPct(v) { return (v > 0 ? "+" : "") + v.toFixed(1) + "٪"; }
+
+// Wallex spot trade page for BASE/USDT. Format assumed from Wallex's app URLs;
+// change this one function if the site uses a different path.
+function wallexTradeUrl(base) {
+  return "https://wallex.ir/app/trade/" + encodeURIComponent(base) + "-USDT";
+}
+
+function pfStat(label, value, sub, cls) {
+  const s = el("div", "stat");
+  s.append(el("span", "", label));
+  s.append(el("b", cls || "", value));
+  if (sub) s.append(el("small", "", sub));
+  return s;
+}
+
+function renderPortfolio(d, out) {
+  out.replaceChildren();
+  const head = el("div", "card");
+  const stats = el("div", "pstats"); stats.style.margin = "0";
+  if (d.currency === "TMN") {
+    stats.append(pfStat("مبلغ", fmtNum(d.amount), "تومان · ≈ " + fmtUsdt(d.budget_usdt)));
+  } else {
+    stats.append(pfStat("مبلغ", fmtUsdt(d.amount), d.budget_tmn != null ? "≈ " + fmtToman(d.budget_tmn) : ""));
+  }
+  if (d.usdt_tmn) stats.append(pfStat("نرخ تتر والکس", fmtNum(Math.round(d.usdt_tmn)), "تومان"));
+  stats.append(pfStat("مدت نگهداری", d.days + " روز", "افق پیش‌بینی"));
+  stats.append(pfStat("ارزهای صعودی", d.total + " از " + d.screened, d.errors ? d.errors + " ارز داده‌ی کافی نداشت" : "بررسی‌شده"));
+  head.append(stats);
+  out.append(head);
+
+  ["aggressive", "balanced", "low_risk"].forEach(key => out.append(renderPortfolioCard(d, d.portfolios[key])));
+
+  out.append(el("p", "note",
+    "روش: برای همه‌ی ارزهای والکس حکم ایچیموکو (کندل روزانه) و سابقه‌ی همان حکم در گذشته‌ی خود آن ارز در افق انتخابی حساب می‌شود؛ فقط ارزهای صعودی می‌مانند. " +
+    "«سود انتظار» میانه‌ی پیش‌بینی با ادامه‌ی روند اخیر است و «سقف p90 / کف p10» کران‌های ۸۰٪ بازه‌ی نوسان‌اند. " +
+    "جسورانه: تا ۴ ارز با بیشترین پتانسیل، بدون ذخیره‌ی نقد. منطقی: بهترین نسبت پتانسیل به ریسک، سقف ۲۵٪ برای هر ارز و ۱۰٪ ذخیره. " +
+    "کم‌ریسک‌ترین: بالاترین سابقه‌ی برد با کم‌ترین کف محتمل، حداکثر ۸ ارز، سقف ۱۵٪ برای هر ارز و ۳۰٪ ذخیره. " +
+    "ذخیره به تتر می‌ماند. مقدار خرید به گام مجاز والکس گرد می‌شود و خریدهای زیر حداقل سفارش حذف و به بقیه یا ذخیره منتقل می‌شوند. " +
+    "کارمزد معامله در محاسبه نیامده. این یک غربال آماری روی داده‌ی گذشته است، نه توصیه‌ی خرید یا تضمین سود."));
+}
+
+function renderPortfolioCard(d, p) {
+  const card = el("div", "pcard " + p.profile);
+  const head = el("div", "phead");
+  head.append(el("div", "pname", p.label));
+  const badge = el("div", "pbadge " + (p.expected_pct > 0 ? "bullish" : p.expected_pct < 0 ? "bearish" : "neutral"), signedPct(p.expected_pct));
+  badge.title = "سود مورد انتظار کل سبد";
+  head.append(badge);
+  card.append(head);
+  card.append(el("div", "pdesc", p.desc));
+
+  const money = (pctVal) => d.currency === "TMN" && d.budget_tmn != null
+    ? fmtToman(d.budget_tmn * pctVal / 100) : fmtUsdt(d.budget_usdt * pctVal / 100);
+  const stats = el("div", "pstats");
+  stats.append(pfStat("سود مورد انتظار (میانه)", signedPct(p.expected_pct), money(p.expected_pct),
+    p.expected_pct > 0 ? "up" : p.expected_pct < 0 ? "down" : ""));
+  stats.append(pfStat("بهترین حالت (سقف p90)", signedPct(p.best_pct), money(p.best_pct), p.best_pct > 0 ? "up" : ""));
+  stats.append(pfStat("بدترین حالت (کف p10)", signedPct(p.worst_pct), money(p.worst_pct), p.worst_pct < 0 ? "down" : ""));
+  const finalMoney = (pctVal) => d.currency === "TMN" && d.budget_tmn != null
+    ? fmtToman(d.budget_tmn * (1 + pctVal / 100)) : fmtUsdt(d.budget_usdt * (1 + pctVal / 100));
+  stats.append(pfStat("ارزش سبد پس از " + d.days + " روز (انتظار)", finalMoney(p.expected_pct),
+    "بازه: " + finalMoney(p.worst_pct) + " تا " + finalMoney(p.best_pct), p.expected_pct > 0 ? "up" : p.expected_pct < 0 ? "down" : ""));
+  const resAmt = d.currency === "TMN" && p.reserve_tmn != null ? fmtToman(p.reserve_tmn) : fmtUsdt(p.reserve_usdt);
+  stats.append(pfStat("ذخیره‌ی نقد (تتر)", p.reserve_pct.toFixed(0) + "٪", resAmt));
+  card.append(stats);
+
+  if (!p.positions.length) {
+    card.append(el("div", "note", "با این مبلغ ارزی قابل خرید نیست (کمتر از حداقل سفارش والکس) یا امروز ارزی واجد شرایط نیست؛ کل مبلغ در تتر می‌ماند."));
+    return card;
+  }
+
+  const wrap = el("div", "tablewrap");
+  const table = el("table", "gtable");
+  const hr = el("tr");
+  ["ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "سهم از مبلغ", "مبلغ خرید", "مقدار", "سود انتظار (قیمت هدف)", "سقف محتمل (p90)", "کف محتمل (p10)", "سابقه برد"].forEach((h, k) => {
+    hr.append(el("th", k >= 1 && k <= 8 ? "num" : "", h));
+  });
+  table.append(hr);
+  p.positions.forEach(x => {
+    const tr = el("tr");
+    const name = el("td", "");
+    const a = el("a", "", x.base + (x.fa ? " · " + x.fa : ""));
+    a.href = "#"; a.title = "تحلیل " + x.base;
+    a.addEventListener("click", (ev) => { ev.preventDefault(); analyzeFromUpside(x.base); });
+    name.append(a);
+    const buy = el("a", "note", "خرید در والکس ↗");
+    buy.href = wallexTradeUrl(x.base); buy.target = "_blank"; buy.rel = "noopener noreferrer";
+    buy.style.display = "block";
+    name.append(buy); tr.append(name);
+    tr.append(el("td", "num", fmtPrice(x.price)));
+    const tgt = el("td", x.expected_pct > 0 ? "num up" : x.expected_pct < 0 ? "num down" : "num");
+    tgt.append(el("b", "", fmtPrice(x.price * (1 + x.expected_pct / 100))));
+    tgt.append(el("div", "note", signedPct(x.expected_pct)));
+    tr.append(tgt);
+    tr.append(el("td", "num", x.weight_pct.toFixed(1) + "٪"));
+    const amt = el("td", "num");
+    const useTmn = d.currency === "TMN" && x.amount_tmn != null;
+    amt.append(el("div", "", useTmn ? fmtToman(x.amount_tmn) : fmtUsdt(x.amount_usdt)));
+    amt.append(el("div", "note", useTmn ? fmtUsdt(x.amount_usdt) : (x.amount_tmn != null ? fmtToman(x.amount_tmn) : "")));
+    tr.append(amt);
+    const step = Math.min(x.step, 8);
+    tr.append(el("td", "num", Number(x.quantity.toFixed(step)).toLocaleString("en-US", { maximumFractionDigits: step }) + " " + x.base));
+    tr.append(pctCell(x.expected_pct > 0 ? "num up" : x.expected_pct < 0 ? "num down" : "num", x.price, x.expected_pct));
+    tr.append(pctCell(x.upside_p90_pct > 0 ? "num up" : "num", x.price, x.upside_p90_pct));
+    tr.append(pctCell(x.downside_p10_pct < 0 ? "num down" : "num", x.price, x.downside_p10_pct));
+    tr.append(el("td", "num", x.hist_pct.toFixed(0) + "٪ (" + x.hist_n + ")"));
+    table.append(tr);
+  });
+  wrap.append(table);
+  card.append(wrap);
+  return card;
+}
+
+function groupDigits(s) {
+  // Persian/Arabic digits -> Latin, keep digits and one decimal point, group every 3 digits
+  s = String(s).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  s = s.replace(/[^\d.]/g, "");
+  const parts = s.split(".");
+  const intPart = parts[0].replace(/^0+(?=\d)/, "");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return parts.length > 1 ? grouped + "." + parts.slice(1).join("").slice(0, 2) : grouped;
+}
+
+async function loadPortfolio() {
+  const out = $("portfolioOut");
+  const amount = $("pAmount").value.replace(/,/g, "").trim();
+  const num = Number(amount);
+  if (!amount || !isFinite(num) || num <= 0) {
+    out.replaceChildren(el("div", "card err", "مبلغ معتبر وارد کنید."));
+    return;
+  }
+  out.replaceChildren(el("div", "card", "در حال بررسی همه‌ی ارزهای والکس (حدود ۱۵ ثانیه)…"));
+  $("pGo").disabled = true;
+  try {
+    const q = new URLSearchParams({ amount: String(num), currency: $("pCurrency").value, days: $("pDays").value });
+    const r = await fetch("/api/v1/portfolio?" + q);
+    const d = await r.json();
+    if (!r.ok) { out.replaceChildren(el("div", "card err", d.error || "خطا")); return; }
+    renderPortfolio(d, out);
+  } catch {
+    out.replaceChildren(el("div", "card err", "ارتباط با برنامه برقرار نشد."));
+  } finally {
+    $("pGo").disabled = false;
+  }
+}
+
+function analyzeFromUpside(base) {
+  showTab("analysis");
+  if (!selected.includes(base)) { selected.push(base); renderChips(); }
+  $("f").requestSubmit();
+}
+
+const tabs = [...document.querySelectorAll(".tab")];
+function showTab(name) {
+  tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  $("analysisTab").style.display = name === "analysis" ? "" : "none";
+  $("upsidePanel").style.display = name === "upside" ? "" : "none";
+  $("downsidePanel").style.display = name === "downside" ? "" : "none";
+  $("portfolioPanel").style.display = name === "portfolio" ? "" : "none";
+  if (name === "upside") loadUpside();
+  if (name === "downside") loadDownside();
+  if (name === "portfolio") loadPortfolio();
+}
+tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+["uDays", "uDrift", "uFilter", "uLimit"].forEach(id => $(id).addEventListener("change", loadUpside));
+$("uRefresh").addEventListener("click", loadUpside);
+["dDays", "dDrift", "dFilter", "dLimit"].forEach(id => $(id).addEventListener("change", loadDownside));
+$("dRefresh").addEventListener("click", loadDownside);
+$("pGo").addEventListener("click", loadPortfolio);
+["pCurrency", "pDays"].forEach(id => $(id).addEventListener("change", loadPortfolio));
+$("pAmount").addEventListener("input", (e) => { e.target.value = groupDigits(e.target.value); });
+$("pAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); loadPortfolio(); } });
+</script>
+</body>
+</html>

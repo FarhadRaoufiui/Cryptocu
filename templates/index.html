@@ -96,6 +96,24 @@
     <label><input type="checkbox" name="opt" value="tl"> خط روند و کانال</label>
   </div>
 
+  <div id="newsOpts" class="opts" style="display:none">
+    <label>تعداد خبر:
+      <select id="newsCount" title="تعداد خبر">
+        <option value="5">۵</option>
+        <option value="10">۱۰</option>
+        <option value="15" selected>۱۵</option>
+        <option value="25">۲۵</option>
+        <option value="50">۵۰</option>
+      </select>
+    </label>
+    <div id="newsSources" class="opts" style="margin:0;flex:1"></div>
+    <div style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="feedUrl" placeholder="لینک RSS یک سایت خبری (https://…)" style="flex:1;min-width:240px;font-size:14px;direction:ltr;text-align:left;padding:8px 10px">
+      <button type="button" id="feedAdd" style="padding:8px 14px;font-size:13px">افزودن لینک</button>
+      <div id="feedChips" class="opts" style="margin:0"></div>
+    </div>
+  </div>
+
   <div id="sections"></div>
 
   <p class="note">این ابزار فقط یک اندیکاتور (ایچیموکو روی کندل روزانه) را می‌خواند و پیش‌بینی قطعی نیست. نتیجه توصیه‌ی خرید یا فروش نیست.</p>
@@ -196,7 +214,8 @@ function renderNews(d, out) {
   out.prepend(fin);
 
   const nc = el("div", "card");
-  nc.append(el("div", "", "اخبار ۷ روز اخیر (" + n.items.length + ")"));
+  const picked = n.sources && n.sources.length ? " · منابع: " + n.sources.join("، ") : "";
+  nc.append(el("div", "", "اخبار ۷ روز اخیر (" + n.items.length + ")" + picked));
   nc.firstChild.style.marginBottom = "8px";
   if (!n.items.length) nc.append(el("div", "note", "خبری پیدا نشد."));
   n.items.forEach(it => {
@@ -484,9 +503,78 @@ const optBoxes = () => [...document.querySelectorAll("input[name=opt]")];
 $("all").addEventListener("change", (e) => optBoxes().forEach(b => b.checked = e.target.checked));
 optBoxes().forEach(b => b.addEventListener("change", () => {
   $("all").checked = optBoxes().every(x => x.checked);
+  syncNewsOpts();
 }));
 
 const selected = [];   // chosen coins, e.g. ["BTC", "XAUT"]
+
+function syncNewsOpts() {
+  const on = optBoxes().some(b => b.value === "news" && b.checked);
+  $("newsOpts").style.display = on ? "flex" : "none";
+  if (on && !$("newsSources").dataset.loaded) loadNewsSources();
+}
+
+const feeds = [];   // user-added RSS links, sent with every news request
+
+function feedQuery() { return feeds.length ? "&feeds=" + encodeURIComponent(feeds.join(",")) : ""; }
+
+function renderFeeds() {
+  const box = $("feedChips"); box.replaceChildren();
+  feeds.forEach((u, idx) => {
+    const chip = el("label");
+    chip.append(el("span", "", new URL(u).hostname));
+    const x = el("button", "", "×");
+    x.type = "button";
+    x.style.cssText = "padding:0 6px;font-size:14px;background:transparent;color:var(--mut);";
+    x.addEventListener("click", () => { feeds.splice(idx, 1); renderFeeds(); loadNewsSources(true); });
+    chip.append(x);
+    box.append(chip);
+  });
+}
+
+$("feedAdd").addEventListener("click", () => {
+  const u = $("feedUrl").value.trim();
+  if (!/^https?:\/\/\S+$/i.test(u)) { alert("لینک باید با http:// یا https:// شروع شود."); return; }
+  if (feeds.length >= 3) { alert("حداکثر ۳ لینک."); return; }
+  if (!feeds.includes(u)) feeds.push(u);
+  $("feedUrl").value = "";
+  renderFeeds();
+  loadNewsSources(true);
+});
+
+async function loadNewsSources(force) {
+  const box = $("newsSources");
+  const coin = selected[0];
+  if (!coin) {
+    box.replaceChildren(el("span", "note", "اول یک نماد اضافه کن تا منابع خبری‌اش بارگذاری شود."));
+    return;
+  }
+  if (force) delete box.dataset.loaded;
+  box.replaceChildren(el("span", "note", "در حال دریافت منابع خبری…"));
+  try {
+    const r = await fetch("/api/news-sources?symbol=" + encodeURIComponent(coin + "USDT") + feedQuery());
+    const list = await r.json();
+    if (!r.ok || !Array.isArray(list)) throw new Error();
+    box.replaceChildren();
+    box.dataset.loaded = coin;
+    const allLab = el("label", "all");
+    const allCb = el("input"); allCb.type = "checkbox"; allCb.id = "srcAll";
+    allLab.append(allCb, el("span", "", "همه منابع"));
+    box.append(allLab);
+    const boxes = [];
+    list.forEach(s => {
+      const lab = el("label");
+      const cb = el("input"); cb.type = "checkbox"; cb.value = s.name; cb.dataset.src = "1";
+      lab.append(cb, el("span", "", s.name + " (" + s.count + ")"));
+      boxes.push(cb); box.append(lab);
+    });
+    if (!list.length) box.append(el("span", "note", "منبعی پیدا نشد؛ همه‌ی خبرها نمایش داده می‌شود."));
+    allCb.addEventListener("change", () => boxes.forEach(b => b.checked = allCb.checked));
+    boxes.forEach(b => b.addEventListener("change", () => { allCb.checked = boxes.every(x => x.checked); }));
+  } catch {
+    box.replaceChildren(el("span", "note", "دریافت فهرست منابع ناموفق بود؛ همه‌ی منابع استفاده می‌شود."));
+  }
+}
 
 function normCoin(v) { return v.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/(USDT|TMN)$/, ""); }
 
@@ -502,6 +590,8 @@ function renderChips() {
     chip.append(x);
     box.append(chip);
   });
+  const ns = $("newsSources");
+  if ($("newsOpts").style.display !== "none" && ns.dataset.loaded !== (selected[0] || "")) loadNewsSources();
 }
 
 function addCoin() {
@@ -544,7 +634,14 @@ $("f").addEventListener("submit", async (e) => {
       grid.append(sec);
       jobs.push((async () => {
         try {
-          const r = await fetch(cfg.url + "?symbol=" + encodeURIComponent(coin + "USDT") + "&resolution=" + encodeURIComponent(tf));
+          let url = cfg.url + "?symbol=" + encodeURIComponent(coin + "USDT") + "&resolution=" + encodeURIComponent(tf);
+          if (key === "news") {
+            url += "&news_count=" + encodeURIComponent($("newsCount").value);
+            const srcs = [...document.querySelectorAll("#newsSources input[data-src]:checked")].map(b => b.value);
+            if (srcs.length) url += "&sources=" + encodeURIComponent(srcs.join(","));
+            url += feedQuery();
+          }
+          const r = await fetch(url);
           const d = await r.json();
           if (!r.ok) sec.replaceChildren(el("div", "card err", cfg.label + ": " + (d.error || "خطا")));
           else cfg.fn(d, sec);

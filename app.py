@@ -12,7 +12,7 @@ from flask import Flask, jsonify, render_template, request
 
 from candle_patterns import scan_series
 from forecast import calibrate, forecast
-from news import combine, fetch_news, news_summary
+from news import available_sources, combine, fetch_news, news_summary
 from trendlines import detect, points_for_chart
 from daily_strategy import analyze_daily, backtest as daily_backtest
 from signal_engine import analyze
@@ -32,6 +32,16 @@ def symbols():
         _cache["symbols"] = get_symbols()
         _cache["at"] = time.time()
     return _cache["symbols"]
+
+
+def feeds_arg():
+    """User RSS links: http(s) only, de-duplicated, at most 3."""
+    raw = re.split(r"[,\n]", request.args.get("feeds", ""))
+    out = []
+    for u in (x.strip() for x in raw):
+        if u.startswith(("http://", "https://")) and u not in out:
+            out.append(u)
+    return out[:3]
 
 
 def normalize(q):
@@ -211,18 +221,41 @@ def api_analyze_news():
         return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
 
     info = known[sym]
-    news_error = None
     try:
-        items = fetch_news(info["en"] or info["base"], info["base"])
-    except (requests.RequestException, ET.ParseError):
-        items, news_error = [], "دریافت اخبار ناموفق بود؛ نتیجه فقط بر پایه‌ی ایچیموکو است."
+        news_count = int(request.args.get("news_count", 15))
+    except (TypeError, ValueError):
+        news_count = 15
+    news_count = max(1, min(50, news_count))
+    sources = [s.strip() for s in request.args.get("sources", "").split(",") if s.strip()]
+    feeds = feeds_arg()
+
+    items, errors = fetch_news(info["en"] or info["base"], info["base"], limit=news_count,
+                               sources=sources, feeds=feeds)
+    news_error = " ".join(errors) + (" نتیجه فقط بر پایه‌ی ایچیموکو است." if not items and errors else "") or None
     summary = news_summary(items)
     out["symbol"] = sym
     out["name"] = info["fa"]
-    out["news"] = {"items": items, "summary": summary, "error": news_error}
+    out["news"] = {"items": items, "summary": summary, "error": news_error,
+                   "sources": sources, "feeds": feeds, "count": news_count}
     out["ichimoku_verdict"] = out["verdict"]
     out["final"] = combine(out["score"], out["max_score"], summary)
     return jsonify(out)
+
+
+@app.get("/api/news-sources")
+def api_news_sources():
+    sym = normalize(request.args.get("symbol", ""))
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        info = known[sym]
+        sources, _errors = available_sources(info["en"] or info["base"], info["base"], feeds=feeds_arg())
+        return jsonify(sources)
+    except requests.RequestException:
+        return jsonify({"error": "دریافت فهرست منابع خبری ناموفق بود."}), 502
 
 
 if __name__ == "__main__":

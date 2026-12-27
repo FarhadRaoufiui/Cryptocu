@@ -1,4 +1,4 @@
-from news import combine, headline_score, news_summary
+from news import available_sources, combine, fetch_news, headline_score, news_summary
 
 
 def test_headline_score():
@@ -18,3 +18,41 @@ def test_summary_and_combine():
     assert c["verdict"] == "bearish" and c["agree"] is False
     # no news -> chart only
     assert combine(3, 6, news_summary([]))["agree"] is None
+
+
+def _fake_items():
+    return [{"title": f"t{i}", "source": "CoinDesk" if i % 2 else "The Block",
+             "ts": i, "link": "", "sentiment": 0} for i in range(10)]
+
+
+def test_fetch_news_limit_and_source_filter(monkeypatch):
+    import news
+    monkeypatch.setattr(news, "_collect", lambda *a, **k: (_fake_items(), []))
+    got, errs = fetch_news("Bitcoin", "BTC", limit=3)
+    assert len(got) == 3 and errs == []
+    got, _ = fetch_news("Bitcoin", "BTC", limit=10, sources=["coindesk"])
+    assert len(got) == 5 and all(x["source"] == "CoinDesk" for x in got)
+    # unknown source -> empty list, not all items
+    assert fetch_news("Bitcoin", "BTC", limit=10, sources=["NoSuchOutlet"])[0] == []
+    # empty source list -> no filter
+    assert len(fetch_news("Bitcoin", "BTC", limit=10, sources=[])[0]) == 10
+
+
+def test_available_sources(monkeypatch):
+    import news
+    monkeypatch.setattr(news, "_collect", lambda *a, **k: (_fake_items(), []))
+    srcs, _ = available_sources("Bitcoin", "BTC")
+    assert {s["name"]: s["count"] for s in srcs} == {"CoinDesk": 5, "The Block": 5}
+
+
+def test_feed_errors_are_reported_and_other_sources_kept(monkeypatch):
+    import news
+    good = _fake_items()
+    def fake_get(url, params=None, timeout=20):
+        if "bad" in url:
+            raise news.requests.RequestException("down")
+        return good
+    monkeypatch.setattr(news, "_get", fake_get)
+    items, errs = fetch_news("Bitcoin", "BTC", limit=50, feeds=["https://bad.example/rss"])
+    assert len(items) == 10                      # Google News items still returned
+    assert any("bad.example" in e for e in errs)

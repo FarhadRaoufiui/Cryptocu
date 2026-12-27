@@ -12,8 +12,31 @@ This is a screen on past behaviour, not a promise of profit.
 from concurrent.futures import ThreadPoolExecutor
 
 from forecast import forecast
+from price_action import analyze as price_action
 from signal_engine import analyze, verdict_probability
 from wallex_client import get_candles
+
+RSI_PERIOD = 14
+RSI_RANGE_UP = (40, 70)      # bullish: momentum present but not overbought
+RSI_RANGE_DOWN = (30, 60)    # bearish: mirror
+
+
+def rsi(closes, period=RSI_PERIOD):
+    """Wilder's RSI of the last close, or None with too little data."""
+    if len(closes) <= period:
+        return None
+    gains = losses = 0.0
+    for i in range(1, period + 1):
+        d = closes[i] - closes[i - 1]
+        gains += max(d, 0)
+        losses += max(-d, 0)
+    gains /= period
+    losses /= period
+    for i in range(period + 1, len(closes)):
+        d = closes[i] - closes[i - 1]
+        gains = (gains * (period - 1) + max(d, 0)) / period
+        losses = (losses * (period - 1) + max(-d, 0)) / period
+    return 100.0 if losses == 0 else 100 - 100 / (1 + gains / losses)
 
 HORIZONS = (1, 3, 7, 14)        # days
 MIN_CANDLES = 200               # forecast needs ~90 days of volatility history
@@ -28,20 +51,48 @@ def drift_pct(closes, days, period):
     return sum(seg[i] / seg[i - 1] - 1 for i in range(1, len(seg))) / max(1, len(seg) - 1)
 
 
-def screen_one(symbol, base, fa, candles, days=7, drift="trend", strict=True, direction="up"):
+BAND_SCALE = 1.1   # back-test: raw p10..p90 covered ~77% of outcomes (target 80%)
+
+
+def is_tradable(closes):
+    """False for pegged coins (stablecoins) and coins whose price barely moves.
+
+    Their "signals" are meaningless: a stablecoin cannot rise 7%, and a frozen
+    price shows up as a 0% outcome that no screen should rank highly.
+    """
+    recent = closes[-60:]
+    if len(recent) < 31:
+        return False
+    moved = sum(1 for i in range(len(recent) - 30, len(recent)) if recent[i] != recent[i - 1])
+    pegged = max(recent) / min(recent) < 1.02
+    return moved >= 20 and not pegged
+
+
+def screen_one(symbol, base, fa, candles, days=7, drift="none", strict=True, direction="up"):
     """Add forecast-derived fields to the Ichimoku analysis, or return None.
 
     direction "up" keeps bullish coins; "down" keeps bearish ones (likely to fall).
+    drift "none" is the default: in a 13-week rolling back-test, extrapolating the
+    recent daily trend made the expected move worse (MAE 7.4 -> 10.3 for bullish coins).
     """
     down = direction == "down"
     closes = [c["c"] for c in candles]
-    if len(candles) < MIN_CANDLES:
+    if len(candles) < MIN_CANDLES or not is_tradable(closes):
         return None
+    # Pipeline, broad to narrow: 1) Ichimoku trend, 2) RSI momentum, 3) price action.
     out = analyze(candles)
+    if out["verdict"] != ("bearish" if down else "bullish") or out["abstain"]:
+        return None
+    r = rsi(closes)
+    pa = price_action(candles)["bias"]
+    if strict:
+        lo, hi = RSI_RANGE_DOWN if down else RSI_RANGE_UP
+        if r is None or not lo <= r <= hi:
+            return None  # momentum already exhausted (or too weak) for this direction
+        if pa == ("bullish" if down else "bearish"):
+            return None  # price structure contradicts the trend
     prob = verdict_probability(candles, horizon=days)
     if prob["probability_up_pct"] is None:
-        return None
-    if out["verdict"] != ("bearish" if down else "bullish") or out["abstain"]:
         return None
     hist_up = prob["probability_up_pct"] / 100
     hist = 1 - hist_up if down else hist_up   # historical chance of the expected move
@@ -55,10 +106,12 @@ def screen_one(symbol, base, fa, candles, days=7, drift="trend", strict=True, di
     b = forecast(closes, horizon=MAX_HORIZON)[days - 1]
     shift = 1 + d * days
     p90, p50, p10 = b["p90"] * shift, b["p50"] * shift, b["p10"] * shift
+    p90, p10 = p50 + (p90 - p50) * BAND_SCALE, p50 - (p50 - p10) * BAND_SCALE
     price = closes[-1]
     return {
         "symbol": symbol, "base": base, "fa": fa, "price": price, "days": days,
         "verdict": out["verdict"], "score": out["score"],
+        "rsi": r, "pa_bias": pa,
         "hist_up_pct": prob["probability_up_pct"], "hist_pct": 100 * hist, "hist_n": prob["n"],
         "upside_p90_pct": 100 * (p90 / price - 1),
         "expected_pct": 100 * (p50 / price - 1),
@@ -69,7 +122,7 @@ def screen_one(symbol, base, fa, candles, days=7, drift="trend", strict=True, di
     }
 
 
-def screen(markets, fetch=None, n_workers=8, days=7, drift="trend", strict=True, direction="up"):
+def screen(markets, fetch=None, n_workers=8, days=7, drift="none", strict=True, direction="up"):
     """Screen USDT markets. `fetch(symbol)` returns candles (default Wallex).
 
     Returns (rows sorted by potential descending, skipped_count, error_count).

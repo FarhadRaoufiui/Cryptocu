@@ -1,0 +1,259 @@
+"""Turn a budget (Toman or USDT) into three buy portfolios from the upside screen.
+
+Profiles:
+  aggressive  - top coins by potential, concentrated, fully invested
+  balanced    - risk-adjusted pick, capped per coin, small cash reserve (USDT)
+  low_risk    - highest historical win rate / smallest downside, many small
+                positions and a large cash reserve
+
+Every position is sized in USDT, rounded down to the market's step size and
+skipped if it falls under the market's minimum order (minNotional / minQty).
+Sizing is based on past behaviour of the Ichimoku signal on each coin; it is
+not a promise of profit.
+"""
+import math
+
+PROFILES = ("aggressive", "balanced", "low_risk")
+LABELS = {"aggressive": "جسورانه", "balanced": "منطقی", "low_risk": "کم‌ریسک‌ترین"}
+DESCRIPTIONS = {
+    "aggressive": "چند ارز با بیشترین پتانسیل؛ تمرکز بالا روی قوی‌ترین‌ها، بدون ذخیره‌ی نقد. سود بالقوه بیشتر، افت بالقوه هم بیشتر.",
+    "balanced": "ارزهایی با بهترین نسبت پتانسیل به ریسک؛ سقف ۲۵٪ برای هر ارز و ۱۰٪ ذخیره‌ی نقد (تتر).",
+    "low_risk": "ارزهایی با بالاترین سابقه‌ی برد و کم‌ترین کف محتمل؛ حداکثر ۸ ارز، سقف ۱۵٪ برای هر ارز و ۳۰٪ ذخیره‌ی نقد (تتر).",
+}
+CURRENCIES = ("TMN", "USDT")
+MIN_NOTIONAL = 1.0  # USDT, default when the market does not say
+
+# per-profile knobs: max coins, weight cap per coin, cash reserve, and how to rank
+SETTINGS = {
+    "aggressive": {"n": 4, "cap": 0.45, "reserve": 0.0},
+    "balanced": {"n": 6, "cap": 0.25, "reserve": 0.10},
+    "low_risk": {"n": 8, "cap": 0.15, "reserve": 0.30},
+}
+
+
+# --- money -------------------------------------------------------------------
+
+def usdt_rate(markets):
+    """Toman price of one USDT from the USDTTMN market, or None."""
+    for sym in ("USDTTMN", "USDTIRT"):
+        m = (markets or {}).get(sym)
+        try:
+            p = float(m["stats"]["lastPrice"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if math.isfinite(p) and p > 0:
+            return p
+    return None
+
+
+def to_usdt(amount, currency, rate):
+    """Budget in USDT. Raises ValueError (Persian message) on bad input."""
+    try:
+        a = float(amount)
+    except (TypeError, ValueError):
+        raise ValueError("مبلغ باید عدد باشد.") from None
+    if not math.isfinite(a) or a <= 0:
+        raise ValueError("مبلغ باید بزرگ‌تر از صفر باشد.")
+    if currency not in CURRENCIES:
+        raise ValueError("واحد پول باید تومان یا دلار (USDT) باشد.")
+    if currency == "USDT":
+        return a
+    if not rate or rate <= 0:
+        raise ValueError("نرخ تتر به تومان در دسترس نیست.")
+    return a / rate
+
+
+# --- sizing helpers ----------------------------------------------------------
+
+def capped_weights(scores, cap):
+    """Normalize positive scores to weights summing to 1, each <= cap when feasible.
+
+    If cap * len(scores) < 1 the cap cannot hold, so weights are equal.
+    """
+    n = len(scores)
+    if not n:
+        return []
+    if cap * n < 1:
+        return [1.0 / n] * n
+    weights = [0.0] * n
+    active = list(range(n))
+    remaining = 1.0
+    while active:
+        total = sum(scores[i] for i in active)
+        if total <= 0:
+            share = remaining / len(active)
+            for i in active:
+                weights[i] = share
+            break
+        over = [i for i in active if scores[i] / total * remaining > cap + 1e-12]
+        if not over:
+            for i in active:
+                weights[i] = scores[i] / total * remaining
+            break
+        for i in over:
+            weights[i] = cap
+            remaining -= cap
+        active = [i for i in active if i not in over]
+    return weights
+
+
+def min_buy_usdt(price, market):
+    """Smallest order that Wallex accepts for this market, in USDT."""
+    market = market or {}
+    try:
+        step = int(market.get("stepSize", 8))
+    except (TypeError, ValueError):
+        step = 8
+    try:
+        min_qty = float(market.get("minQty") or 0)
+    except (TypeError, ValueError):
+        min_qty = 0.0
+    try:
+        min_notional = float(market.get("minNotional") or MIN_NOTIONAL)
+    except (TypeError, ValueError):
+        min_notional = MIN_NOTIONAL
+    return max(min_notional, max(min_qty, 10 ** (-max(0, step))) * price)
+
+
+def round_qty(qty, step):
+    """Round quantity down to `step` decimals (Wallex stepSize = decimals)."""
+    f = 10 ** max(0, int(step))
+    return math.floor(qty * f + 1e-9) / f
+
+
+# --- profile selection -------------------------------------------------------
+
+def _risk(r):
+    return max(0.0, -r["downside_p10_pct"])
+
+
+def _excluded(r):
+    """Keep coins out of the pool when RSI is overbought (>70) or price action is bearish."""
+    rsi_v = r.get("rsi")
+    return (rsi_v is not None and rsi_v > 70) or r.get("pa_bias") == "bearish"
+
+
+def _pick(rows, profile):
+    """Return [(row, raw_score)] for the profile, already sorted."""
+    usable = [r for r in rows if r.get("potential", 0) > 0 and not _excluded(r)]
+    cfg = SETTINGS[profile]
+    if profile == "aggressive":
+        pool = sorted(usable, key=lambda r: r["potential"], reverse=True)[:cfg["n"]]
+        return [(r, r["potential"] ** 1.5) for r in pool]
+
+    if profile == "balanced":
+        pool = [r for r in usable if r.get("expected_pct", 0) > 0]
+        if len(pool) < 3:
+            pool = usable
+        scored = [(r, r["potential"] / (1 + _risk(r) / 10)) for r in pool]
+        scored.sort(key=lambda x: x[1], reverse=True)
+        return scored[:cfg["n"]]
+
+    # low_risk: prefer coins whose signal historically won more often than not,
+    # with a heavy penalty on the plausible drawdown (p10)
+    pool = [r for r in usable if r.get("hist_pct", 0) >= 50]
+    if len(pool) < 3:
+        pool = usable
+    scored = [(r, r["hist_pct"] / (1 + _risk(r) / 5)) for r in pool]
+    scored.sort(key=lambda x: x[0]["hist_pct"] - 4 * _risk(x[0]), reverse=True)
+    return scored[:cfg["n"]]
+
+
+def _positions(picked, investable, cap, markets, budget_usdt, rate):
+    """Size picked rows to spend `investable` USDT. Returns (positions, leftover_usdt)."""
+    items = list(picked)
+    markets = markets or {}
+    while items:
+        weights = capped_weights([s for _, s in items], cap)
+        keep = []
+        for (r, _), w in zip(items, weights):
+            price = r["price"]
+            if w * investable >= min_buy_usdt(price, markets.get(r["symbol"])):
+                keep.append((r, _))
+        if len(keep) == len(items):
+            break
+        items = keep
+
+    out = []
+    leftover = investable
+    if not items:
+        return out, leftover
+    weights = capped_weights([s for _, s in items], cap)
+    for (r, _), w in zip(items, weights):
+        market = markets.get(r["symbol"]) or {}
+        try:
+            step = int(market.get("stepSize", 8))
+        except (TypeError, ValueError):
+            step = 8
+        price = r["price"]
+        amount = w * investable
+        qty = round_qty(amount / price, step)
+        if qty <= 0:
+            continue
+        spent = qty * price
+        if spent > amount + 1e-6:
+            qty = round_qty(amount / price, step)
+            spent = qty * price
+        leftover -= spent
+        out.append({
+            "symbol": r["symbol"], "base": r["base"], "fa": r["fa"], "price": price,
+            "weight_pct": 100 * spent / budget_usdt,
+            "amount_usdt": spent,
+            "amount_tmn": spent * rate if rate else None,
+            "quantity": qty, "step": step,
+            "expected_pct": r["expected_pct"], "upside_p90_pct": r["upside_p90_pct"],
+            "downside_p10_pct": r["downside_p10_pct"],
+            "hist_pct": r["hist_pct"], "hist_n": r["hist_n"], "potential": r["potential"],
+        })
+    return out, leftover
+
+
+def build(rows, budget_usdt, rate, markets, profile):
+    """One portfolio for the given budget (USDT)."""
+    cfg = SETTINGS[profile]
+    picked = _pick(rows, profile)
+    n = len(picked)
+
+    if profile == "aggressive":
+        # fully invested; with few candidates allow a bigger single position
+        cap = 1.0 / n if n < 3 and n else cfg["cap"]
+        invest_frac = 1.0 if n else 0.0
+    else:
+        cap = cfg["cap"]
+        # never put more than `cap` per coin: with few candidates the rest stays cash
+        invest_frac = min(1.0 - cfg["reserve"], n * cap) if n else 0.0
+
+    investable = budget_usdt * invest_frac
+    positions, leftover = _positions(picked, investable, cap, markets, budget_usdt, rate)
+    reserve_usdt = budget_usdt - sum(p["amount_usdt"] for p in positions)
+
+    exp = sum(p["amount_usdt"] * p["expected_pct"] for p in positions) / budget_usdt
+    best = sum(p["amount_usdt"] * p["upside_p90_pct"] for p in positions) / budget_usdt
+    worst = sum(p["amount_usdt"] * p["downside_p10_pct"] for p in positions) / budget_usdt
+    return {
+        "profile": profile,
+        "label": LABELS[profile],
+        "desc": DESCRIPTIONS[profile],
+        "cap_pct": 100 * cap,
+        "invested_pct": 100 * (budget_usdt - reserve_usdt) / budget_usdt,
+        "reserve_pct": 100 * reserve_usdt / budget_usdt,
+        "reserve_usdt": reserve_usdt,
+        "reserve_tmn": reserve_usdt * rate if rate else None,
+        "positions": positions,
+        "expected_pct": exp,
+        "best_pct": best,
+        "worst_pct": worst,
+        "expected_profit_usdt": budget_usdt * exp / 100,
+        "expected_profit_tmn": budget_usdt * exp / 100 * rate if rate else None,
+    }
+
+
+def build_all(rows, amount, currency, rate, markets=None, days=7):
+    """All three portfolios for a budget given in `currency` ("TMN" or "USDT")."""
+    budget_usdt = to_usdt(amount, currency, rate)
+    budget_tmn = budget_usdt * rate if rate else (float(amount) if currency == "TMN" else None)
+    return {
+        "amount": float(amount), "currency": currency, "days": days,
+        "usdt_tmn": rate, "budget_usdt": budget_usdt, "budget_tmn": budget_tmn,
+        "portfolios": {p: build(rows, budget_usdt, rate, markets or {}, p) for p in PROFILES},
+    }

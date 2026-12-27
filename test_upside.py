@@ -1,4 +1,6 @@
-from upside import HORIZONS, drift_pct, screen, screen_one
+import math
+
+from upside import HORIZONS, drift_pct, rsi, screen, screen_one
 
 
 def make(n, f):
@@ -6,8 +8,23 @@ def make(n, f):
             for i in range(n)]
 
 
-RISING = make(300, lambda i: 100 + i)           # steady uptrend, bullish Ichimoku
-FALLING = make(300, lambda i: 400 - i)          # steady downtrend
+# A wobble keeps RSI mid-range; a perfectly linear trend has RSI 100 / 0 and is
+# (correctly) rejected by the strict RSI filter as exhausted.
+RISING = make(300, lambda i: 100 + i + 6 * math.sin(i * 1.3))    # uptrend, bullish Ichimoku
+FALLING = make(300, lambda i: 400 - i + 6 * math.sin(i * 1.3))   # downtrend
+LINEAR_UP = make(300, lambda i: 100 + i)
+
+
+def test_rsi_extremes_and_short_input():
+    assert rsi([float(i) for i in range(1, 40)]) == 100.0
+    assert rsi([float(i) for i in range(40, 1, -1)]) < 1
+    assert rsi([1.0, 2.0]) is None
+
+
+def test_strict_rejects_overbought_but_any_keeps_it():
+    assert screen_one("AAAUSDT", "AAA", "ای", LINEAR_UP) is None
+    r = screen_one("AAAUSDT", "AAA", "ای", LINEAR_UP, strict=False)
+    assert r is not None and r["rsi"] > 70
 
 
 def test_drift_pct_positive_for_uptrend():
@@ -55,7 +72,7 @@ def test_potential_never_negative():
 
 
 def test_horizon_changes_bands_and_history():
-    rows = {d: screen_one("AAAUSDT", "AAA", "ای", RISING, days=d, drift="none") for d in HORIZONS}
+    rows = {d: screen_one("AAAUSDT", "AAA", "ای", LINEAR_UP, days=d, drift="none", strict=False) for d in HORIZONS}
     assert all(r["days"] == d for d, r in rows.items())
     # a 1-day band is narrower than a 14-day band
     w = {d: r["upside_p90_pct"] - r["downside_p10_pct"] for d, r in rows.items()}

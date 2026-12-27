@@ -6,8 +6,15 @@
 <title>پیش‌بینی ۷ روزه با ایچیموکو</title>
 <style>
   :root { --bg:#0f1420; --card:#171e2e; --txt:#e6eaf2; --mut:#8b95a9; --up:#22c55e; --down:#ef4444; --mid:#f59e0b; --line:#2a3550; }
+  @font-face {
+    font-family:'BYekan';
+    src:url('/static/fonts/BYekan.woff') format('woff'),
+        url('/static/fonts/BYekan.ttf') format('truetype');
+    font-weight:normal; font-style:normal; font-display:swap;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--txt); font-family:Tahoma, "Segoe UI", sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:'BYekan', Tahoma, "Segoe UI", sans-serif; }
+  input, select, button, textarea { font-family:inherit; }
   main { max-width:1200px; margin:0 auto; padding:24px 16px 48px; }
   select { padding:12px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:14px; }
   .opts { display:flex; flex-wrap:wrap; gap:8px 18px; margin-bottom:14px; font-size:14px; }
@@ -76,6 +83,22 @@
   .gtable a { color:var(--txt); text-decoration:none; }
   .gtable a:hover { text-decoration:underline; }
   .up { color:var(--up); } .down { color:var(--down); }
+  .pcard { background:var(--card); border:1px solid var(--line); border-right:4px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; min-width:0; }
+  .pcard.aggressive { border-right-color:var(--down); }
+  .pcard.balanced { border-right-color:#3b82f6; }
+  .pcard.low_risk { border-right-color:var(--up); }
+  .phead { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .pname { font-size:18px; font-weight:bold; }
+  .pbadge { font-size:16px; font-weight:bold; padding:6px 14px; border-radius:999px; direction:ltr; unicode-bidi:isolate; }
+  .pdesc { color:var(--mut); font-size:12px; line-height:1.9; margin-top:4px; }
+  .pstats { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:10px; margin:14px 0 6px; }
+  .stat { background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; }
+  .stat span { display:block; color:var(--mut); font-size:12px; }
+  .stat b { display:block; font-size:17px; margin:4px 0 2px; direction:ltr; unicode-bidi:isolate; text-align:right; }
+  .stat small { display:block; color:var(--mut); font-size:12px; }
+  .tablewrap { overflow-x:auto; margin-top:12px; }
+  .tablewrap .gtable th, .tablewrap .gtable td { white-space:nowrap; }
+  .tablewrap .gtable td .note { font-size:11px; line-height:1.5; }
 </style>
 </head>
 <body>
@@ -87,6 +110,7 @@
     <button type="button" class="tab active" data-tab="analysis">تحلیل ارز</button>
     <button type="button" class="tab" data-tab="upside">سودآورهای آینده</button>
     <button type="button" class="tab" data-tab="downside">زیان‌آورهای آینده</button>
+    <button type="button" class="tab" data-tab="portfolio">سبد خرید</button>
   </div>
 
   <div id="analysisTab">
@@ -116,6 +140,7 @@
     <label><input type="checkbox" name="opt" value="pat"> الگوی کندلی روی نمودار</label>
     <label><input type="checkbox" name="opt" value="fc"> پیش‌بینی ۷ روز آینده</label>
     <label><input type="checkbox" name="opt" value="tl"> خط روند و کانال</label>
+    <label><input type="checkbox" name="opt" value="pa"> پرایس‌اکشن (ساختار، سطوح، Sweep)</label>
   </div>
 
   <div id="ichOpts" class="opts">
@@ -161,8 +186,8 @@
       </label>
       <label>مبنای پیش‌بینی:
         <select id="uDrift" title="مبنا">
-          <option value="trend" selected>روند اخیر ادامه یابد (میانه بالاتر)</option>
-          <option value="none">بدون روند (فقط نوسان، میانه ≈ قیمت امروز)</option>
+          <option value="trend">روند اخیر ادامه یابد (در بک‌تست دقت را بدتر کرد)</option>
+          <option value="none" selected>بدون روند (فقط نوسان، میانه ≈ قیمت امروز)</option>
         </select>
       </label>
       <label>نوع غربال:
@@ -194,8 +219,8 @@
       </label>
       <label>مبنای پیش‌بینی:
         <select id="dDrift" title="مبنا">
-          <option value="trend" selected>روند اخیر ادامه یابد (میانه بالاتر)</option>
-          <option value="none">بدون روند (فقط نوسان، میانه ≈ قیمت امروز)</option>
+          <option value="trend">روند اخیر ادامه یابد (در بک‌تست دقت را بدتر کرد)</option>
+          <option value="none" selected>بدون روند (فقط نوسان، میانه ≈ قیمت امروز)</option>
         </select>
       </label>
       <label>نوع غربال:
@@ -214,6 +239,29 @@
       <button type="button" id="dRefresh" style="padding:8px 14px;font-size:13px">به‌روزرسانی</button>
     </div>
     <div id="downsideOut"></div>
+  </div>
+  <div id="portfolioPanel" style="display:none">
+    <div class="opts">
+      <label>مبلغ:
+        <input id="pAmount" type="text" inputmode="decimal" autocomplete="off" value="10,000,000" style="width:150px;height:auto;padding:6px 8px;font-size:14px">
+      </label>
+      <label>واحد پول:
+        <select id="pCurrency" title="واحد مبلغ">
+          <option value="TMN" selected>تومان</option>
+          <option value="USDT">دلار (USDT)</option>
+        </select>
+      </label>
+      <label>مدت نگهداری:
+        <select id="pDays" title="افق زمانی">
+          <option value="1">۱ روز</option>
+          <option value="3">۳ روز</option>
+          <option value="7" selected>۷ روز</option>
+          <option value="14">۱۴ روز</option>
+        </select>
+      </label>
+      <button type="button" id="pGo" style="padding:8px 16px;font-size:13px">پیشنهاد خرید</button>
+    </div>
+    <div id="portfolioOut"></div>
   </div>
 </main>
 
@@ -429,11 +477,11 @@ function drawPatterns(cv, cs, pats) {
     if (p.bias === "bullish") {
       const ty = y(c.l) + 6 + lift;
       g.moveTo(cx, ty - 7); g.lineTo(cx - 5, ty); g.lineTo(cx + 5, ty); g.closePath(); g.fill();
-      g.font = "11px Tahoma, sans-serif"; g.textAlign = "center"; g.fillText(p.fa, cx, ty + 12);
+      g.font = "11px BYekan, Tahoma, sans-serif"; g.textAlign = "center"; g.fillText(p.fa, cx, ty + 12);
     } else {
       const ty = y(c.h) - 6 - lift;
       g.moveTo(cx, ty + 7); g.lineTo(cx - 5, ty); g.lineTo(cx + 5, ty); g.closePath(); g.fill();
-      g.font = "11px Tahoma, sans-serif"; g.textAlign = "center"; g.fillText(p.fa, cx, ty - 6);
+      g.font = "11px BYekan, Tahoma, sans-serif"; g.textAlign = "center"; g.fillText(p.fa, cx, ty - 6);
     }
   });
 }
@@ -594,12 +642,76 @@ function redrawLines(cv, d) {
   });
 }
 
+function renderPriceAction(d, out) {
+  out.replaceChildren();
+  const BIAS = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی" };
+  const TREND = { up: "روند صعودی (HH + HL)", down: "روند نزولی (LH + LL)", range: "رنج / بدون ساختار مشخص" };
+  const st = d.structure;
+  const top = el("div", "card verdict");
+  top.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")),
+             el("div", "price", "قیمت: " + fmt(d.price) + " USDT"),
+             el("div", "", "سوگیری پرایس‌اکشن: " + BIAS[d.bias]));
+  out.append(top);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); cv.style.height = "340px"; ch.append(cv);
+  const lg = el("div", "legend");
+  [["کندل‌ها", "#e6eaf2"], ["سطح حمایت", "#22c55e"], ["سطح مقاومت", "#ef4444"], ["سقف/کف محوری", "#f59e0b"], ["Sweep", "#38bdf8"]]
+    .forEach(([k, c]) => { const s = el("span", "", "● " + k); s.style.color = c; lg.append(s); });
+  ch.append(lg); out.append(ch);
+
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = d.candles, n = cs.length;
+  let lo = Math.min(...cs.map(c => c.l)), hi = Math.max(...cs.map(c => c.h));
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const cw = (W - 16) / n;
+  const x = (i) => 8 + cw * (i + 0.5);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+  d.levels.forEach(l => {
+    if (l.price < lo || l.price > hi) return;
+    g.strokeStyle = l.kind === "support" ? "#22c55e" : "#ef4444";
+    g.globalAlpha = Math.min(1, 0.3 + 0.2 * l.touches); g.lineWidth = 1 + Math.min(2, l.touches - 1);
+    g.setLineDash([6, 4]); g.beginPath(); g.moveTo(8, y(l.price)); g.lineTo(W - 8, y(l.price)); g.stroke();
+    g.setLineDash([]); g.globalAlpha = 1;
+  });
+  cs.forEach((c, i) => {
+    const col = c.c >= c.o ? "#22c55e" : "#ef4444";
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x(i), y(c.h)); g.lineTo(x(i), y(c.l)); g.stroke();
+    const t = y(Math.max(c.o, c.c)), b = y(Math.min(c.o, c.c));
+    g.fillRect(x(i) - Math.max(1, cw * 0.3), t, Math.max(2, cw * 0.6), Math.max(1, b - t));
+  });
+  g.fillStyle = "#f59e0b";
+  d.swings.forEach(s => { g.beginPath(); g.arc(x(s.i), y(s.price) + (s.kind === "H" ? -6 : 6), 2.5, 0, 7); g.fill(); });
+  g.strokeStyle = "#38bdf8"; g.lineWidth = 2;
+  d.sweeps.forEach(s => {
+    g.beginPath(); g.arc(x(s.i), y(s.kind === "bullish" ? cs[s.i].l : cs[s.i].h) + (s.kind === "bullish" ? 10 : -10), 5, 0, 7); g.stroke();
+  });
+
+  const info = el("div", "card");
+  const row = (a, b) => { const r = el("div", "ni"); r.append(document.createTextNode(a)); if (b) r.append(el("small", "", b)); info.append(r); };
+  row("ساختار بازار: " + TREND[st.trend]);
+  if (st.bos) row("شکست ساختار (BOS) " + (st.bos.dir === "up" ? "صعودی" : "نزولی"), "بسته‌شدن آخرین کندل فراتر از " + fmt(st.bos.level) + " در جهت روند");
+  if (st.choch) row("تغییر کاراکتر (CHoCH) " + (st.choch.dir === "up" ? "صعودی" : "نزولی"), "بسته‌شدن فراتر از " + fmt(st.choch.level) + " خلاف روند قبلی؛ اولین نشانه‌ی برگشت");
+  if (d.nearest_resistance) row("نزدیک‌ترین مقاومت: " + fmt(d.nearest_resistance.price), d.nearest_resistance.touches + " برخورد");
+  if (d.nearest_support) row("نزدیک‌ترین حمایت: " + fmt(d.nearest_support.price), d.nearest_support.touches + " برخورد");
+  if (!d.sweeps.length) row("Liquidity Sweep در ۱۵ کندل اخیر: ندارد");
+  d.sweeps.forEach(s => row("Liquidity Sweep " + (s.kind === "bullish" ? "صعودی (کف شکسته و برگشت)" : "نزولی (سقف شکسته و برگشت)"),
+    (cs.length - 1 - s.i) + " کندل پیش · سطح " + fmt(s.level)));
+  info.append(el("p", "note", "سقف و کف‌های محوری با پنجره‌ی ۳ کندلی تأیید می‌شوند و به آینده وابسته نیستند. این‌ها توصیف وضعیت قیمت هستند، نه سیگنال خرید و فروش؛ بک‌تست نشده‌اند."));
+  out.append(info);
+}
+
 const OPTS = {
   ich:  { label: "تحلیل ایچیموکو",       url: "/api/analyze",      fn: render },
   news: { label: "بررسی با اخبار",        url: "/api/analyze-news", fn: render, wide: true },
   pat:  { label: "الگوی کندلی",           url: "/api/patterns",     fn: renderPatterns },
   fc:   { label: "پیش‌بینی ۷ روز آینده",  url: "/api/forecast",     fn: renderForecast },
   tl:   { label: "خط روند و کانال",       url: "/api/lines",        fn: renderLines, wide: true },
+  pa:   { label: "پرایس‌اکشن",            url: "/api/price-action", fn: renderPriceAction, wide: true },
 };
 
 const optBoxes = () => [...document.querySelectorAll("input[name=opt]")];
@@ -798,8 +910,8 @@ async function loadScreen(down) {
   } else {
     const table = el("table", "gtable");
     const head = el("tr");
-    ["#", "ارز", "قیمت (USDT)", "امتیاز ایچیموکو", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", ""].forEach((h, k) => {
-      head.append(el("th", k >= 2 && k <= 8 ? "num" : "", h));
+    ["#", "ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "امتیاز ایچیموکو", "RSI", "پرایس‌اکشن", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", ""].forEach((h, k) => {
+      head.append(el("th", k >= 2 && k <= 11 ? "num" : "", h));
     });
     table.append(head);
     d.rows.forEach((x, k) => {
@@ -810,13 +922,25 @@ async function loadScreen(down) {
       a.href = "#"; a.addEventListener("click", (ev) => { ev.preventDefault(); analyzeFromUpside(x.base); });
       name.append(a); tr.append(name);
       tr.append(el("td", "num", fmt(x.price)));
+      const tgt = el("td", x.expected_pct > 0 ? "num up" : x.expected_pct < 0 ? "num down" : "num");
+      const tb = el("b", "", targetPrice(x.price, x.expected_pct));
+      tgt.append(tb);
+      tgt.append(el("div", "note", signedPct(x.expected_pct) + " · بازه " + targetPrice(x.price, x.downside_p10_pct) + " تا " + targetPrice(x.price, x.upside_p90_pct)));
+      tr.append(tgt);
       tr.append(el("td", "num", x.score + " از 6"));
+      tr.append(el("td", "num", x.rsi == null ? "—" : x.rsi.toFixed(0)));
+      const paFa = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی" }[x.pa_bias] || "—";
+      const paAligned = x.pa_bias === (down ? "bearish" : "bullish");
+      const paContra = x.pa_bias === (down ? "bullish" : "bearish");
+      tr.append(el("td", paAligned ? "num up" : paContra ? "num down" : "num", paFa));
       tr.append(el("td", "num", x.hist_pct.toFixed(0) + "٪ (" + x.hist_n + " نمونه)" +
         ($(P + "Filter").value === "any" && x.hist_pct <= 50 ? " · بدون لبه" : "")));
       const cls = (v) => v > 0 ? "num up" : v < 0 ? "num down" : "num";
-      tr.append(el("td", cls(x.upside_p90_pct), pct(x.upside_p90_pct)));
-      tr.append(el("td", cls(x.expected_pct), pct(x.expected_pct)));
-      tr.append(el("td", cls(x.downside_p10_pct), pct(x.downside_p10_pct)));
+      [x.upside_p90_pct, x.expected_pct, x.downside_p10_pct].forEach(v => {
+        const td = el("td", cls(v), pct(v));
+        td.append(el("div", "note", "→ " + targetPrice(x.price, v)));
+        tr.append(td);
+      });
       tr.append(el("td", "num", (x.potential * 100).toFixed(0)));
       const act = el("td", "");
       const btn = el("button", "", "تحلیل");
@@ -825,16 +949,180 @@ async function loadScreen(down) {
       act.append(btn); tr.append(act);
       table.append(tr);
     });
-    card.append(table);
+    const wrap = el("div", "tablewrap");
+    wrap.append(table);
+    card.append(wrap);
   }
   card.append(el("p", "note", (down ? "روش (زیان‌آورها، آینه‌ی سودآورها): فقط ارزهایی می‌مانند که حکم ایچیموکوشان نزولی است و همین حکم در گذشته‌ی خود آن ارز در همین افق بیشتر وقت‌ها (بیش از ۵۰٪) به نزول منتهی شده. «پتانسیل» = احتمال سابقه‌ای نزول × درصد فاصله‌ی کف محتمل (p10) تا قیمت امروز؛ اگر کف بالای قیمت امروز باشد صفر است. این هشدار آماری است، نه توصیه‌ی فروش یا شورت. " : "روش: مدت سودآوری را انتخاب کنید (پیش‌فرض ۷ روز). برای هر ارز حکم ایچیموکو (کندل روزانه) محاسبه می‌شود؛ فقط ارزهایی می‌مانند که حکمشان صعودی است، قیمت خیلی از ابر دور نیست، و همین حکم در گذشته‌ی خود آن ارز، در همان افق زمانی انتخابی، بیشتر وقت‌ها (بیش از ۵۰٪) به صعود منتهی شده. بعد بازه‌ی همان تعداد روز از نوسان اخیر ارز تخمین زده می‌شود؛ در حالت «روند ادامه یابد» کل بازه به اندازه‌ی روند اخیر ارز جابه‌جا می‌شود، و در حالت «بدون روند» بازه فقط نوسان را نشان می‌دهد و می‌تواند پایین‌تر یا بالاتر از قیمت امروز باشد. «پتانسیل» = احتمال سابقه‌ای × درصد فاصله‌ی سقف محتمل از قیمت امروز؛ اگر سقف زیر قیمت امروز باشد صفر حساب می‌شود. در حالت «همه‌ی صعودی‌ها» شرط سابقه برداشته می‌شود، پس ارزهایی هم می‌آیند که حکم‌شان در گذشته لبه نداشته است؛ این‌ها صرفاً بر اساس نوسان و روند اخیر رتبه‌بندی می‌شوند و قابل‌اعتمادتر نیستند. ") +
-    "این یک غربال آماری روی داده‌ی گذشته است، نه پیش‌بینی قطعی؛ ارزهای کوچک نوسان بیشتری دارند و ممکن است سقف محتمل محقق نشود. " +
+    "ترتیب فیلتر در حالت «سخت‌گیرانه»: ایچیموکو (روند)، سپس RSI (" + (down ? "۳۰ تا ۶۰" : "۴۰ تا ۷۰") + ")، سپس پرایس‌اکشن (ساختار قیمت نباید خلاف جهت باشد). " +
+    "این یک غربال آماری روی داده‌ی گذشته است، نه پیش‌بینی قطعی؛ارزهای کوچک نوسان بیشتری دارند و ممکن است سقف محتمل محقق نشود. " +
     "در این اجرا " + d.screened + " ارز بررسی شد؛ " + d.errors + " ارز داده‌ی کافی یا معتبر نداشت."));
   out.replaceChildren(card);
 }
 
 function loadUpside() { return loadScreen(false); }
 function loadDownside() { return loadScreen(true); }
+
+function fmtToman(v) { return v === null || v === undefined ? "—" : Math.round(v).toLocaleString("en-US") + " تومان"; }
+function fmtUsdt(v) { return Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " USDT"; }
+function fmtNum(v) { return Number(v).toLocaleString("en-US"); }
+function fmtPrice(n) {
+  if (n >= 1) return Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (n >= 0.001) return Number(n).toLocaleString("en-US", { maximumFractionDigits: 6 });
+  return Number(n).toLocaleString("en-US", { maximumSignificantDigits: 3 });
+}
+function targetPrice(price, pct) { return fmtPrice(price * (1 + pct / 100)); }
+function pctCell(cls, price, pctVal) {
+  const td = el("td", cls, signedPct(pctVal));
+  td.append(el("div", "note", "→ " + targetPrice(price, pctVal)));
+  return td;
+}
+function signedPct(v) { return (v > 0 ? "+" : "") + v.toFixed(1) + "٪"; }
+
+// Wallex spot trade page for BASE/USDT. Format assumed from Wallex's app URLs;
+// change this one function if the site uses a different path.
+function wallexTradeUrl(base) {
+  return "https://wallex.ir/app/trade/" + encodeURIComponent(base) + "-USDT";
+}
+
+function pfStat(label, value, sub, cls) {
+  const s = el("div", "stat");
+  s.append(el("span", "", label));
+  s.append(el("b", cls || "", value));
+  if (sub) s.append(el("small", "", sub));
+  return s;
+}
+
+function renderPortfolio(d, out) {
+  out.replaceChildren();
+  const head = el("div", "card");
+  const stats = el("div", "pstats"); stats.style.margin = "0";
+  if (d.currency === "TMN") {
+    stats.append(pfStat("مبلغ", fmtNum(d.amount), "تومان · ≈ " + fmtUsdt(d.budget_usdt)));
+  } else {
+    stats.append(pfStat("مبلغ", fmtUsdt(d.amount), d.budget_tmn != null ? "≈ " + fmtToman(d.budget_tmn) : ""));
+  }
+  if (d.usdt_tmn) stats.append(pfStat("نرخ تتر والکس", fmtNum(Math.round(d.usdt_tmn)), "تومان"));
+  stats.append(pfStat("مدت نگهداری", d.days + " روز", "افق پیش‌بینی"));
+  stats.append(pfStat("ارزهای صعودی", d.total + " از " + d.screened, d.errors ? d.errors + " ارز داده‌ی کافی نداشت" : "بررسی‌شده"));
+  head.append(stats);
+  out.append(head);
+
+  ["aggressive", "balanced", "low_risk"].forEach(key => out.append(renderPortfolioCard(d, d.portfolios[key])));
+
+  out.append(el("p", "note",
+    "روش: برای همه‌ی ارزهای والکس حکم ایچیموکو (کندل روزانه) و سابقه‌ی همان حکم در گذشته‌ی خود آن ارز در افق انتخابی حساب می‌شود؛ فقط ارزهای صعودی می‌مانند. " +
+    "«سود انتظار» میانه‌ی پیش‌بینی با ادامه‌ی روند اخیر است و «سقف p90 / کف p10» کران‌های ۸۰٪ بازه‌ی نوسان‌اند. " +
+    "جسورانه: تا ۴ ارز با بیشترین پتانسیل، بدون ذخیره‌ی نقد. منطقی: بهترین نسبت پتانسیل به ریسک، سقف ۲۵٪ برای هر ارز و ۱۰٪ ذخیره. " +
+    "کم‌ریسک‌ترین: بالاترین سابقه‌ی برد با کم‌ترین کف محتمل، حداکثر ۸ ارز، سقف ۱۵٪ برای هر ارز و ۳۰٪ ذخیره. " +
+    "ذخیره به تتر می‌ماند. مقدار خرید به گام مجاز والکس گرد می‌شود و خریدهای زیر حداقل سفارش حذف و به بقیه یا ذخیره منتقل می‌شوند. " +
+    "کارمزد معامله در محاسبه نیامده. این یک غربال آماری روی داده‌ی گذشته است، نه توصیه‌ی خرید یا تضمین سود."));
+}
+
+function renderPortfolioCard(d, p) {
+  const card = el("div", "pcard " + p.profile);
+  const head = el("div", "phead");
+  head.append(el("div", "pname", p.label));
+  const badge = el("div", "pbadge " + (p.expected_pct > 0 ? "bullish" : p.expected_pct < 0 ? "bearish" : "neutral"), signedPct(p.expected_pct));
+  badge.title = "سود مورد انتظار کل سبد";
+  head.append(badge);
+  card.append(head);
+  card.append(el("div", "pdesc", p.desc));
+
+  const money = (pctVal) => d.currency === "TMN" && d.budget_tmn != null
+    ? fmtToman(d.budget_tmn * pctVal / 100) : fmtUsdt(d.budget_usdt * pctVal / 100);
+  const stats = el("div", "pstats");
+  stats.append(pfStat("سود مورد انتظار (میانه)", signedPct(p.expected_pct), money(p.expected_pct),
+    p.expected_pct > 0 ? "up" : p.expected_pct < 0 ? "down" : ""));
+  stats.append(pfStat("بهترین حالت (سقف p90)", signedPct(p.best_pct), money(p.best_pct), p.best_pct > 0 ? "up" : ""));
+  stats.append(pfStat("بدترین حالت (کف p10)", signedPct(p.worst_pct), money(p.worst_pct), p.worst_pct < 0 ? "down" : ""));
+  const finalMoney = (pctVal) => d.currency === "TMN" && d.budget_tmn != null
+    ? fmtToman(d.budget_tmn * (1 + pctVal / 100)) : fmtUsdt(d.budget_usdt * (1 + pctVal / 100));
+  stats.append(pfStat("ارزش سبد پس از " + d.days + " روز (انتظار)", finalMoney(p.expected_pct),
+    "بازه: " + finalMoney(p.worst_pct) + " تا " + finalMoney(p.best_pct), p.expected_pct > 0 ? "up" : p.expected_pct < 0 ? "down" : ""));
+  const resAmt = d.currency === "TMN" && p.reserve_tmn != null ? fmtToman(p.reserve_tmn) : fmtUsdt(p.reserve_usdt);
+  stats.append(pfStat("ذخیره‌ی نقد (تتر)", p.reserve_pct.toFixed(0) + "٪", resAmt));
+  card.append(stats);
+
+  if (!p.positions.length) {
+    card.append(el("div", "note", "با این مبلغ ارزی قابل خرید نیست (کمتر از حداقل سفارش والکس) یا امروز ارزی واجد شرایط نیست؛ کل مبلغ در تتر می‌ماند."));
+    return card;
+  }
+
+  const wrap = el("div", "tablewrap");
+  const table = el("table", "gtable");
+  const hr = el("tr");
+  ["ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "سهم از مبلغ", "مبلغ خرید", "مقدار", "سود انتظار (قیمت هدف)", "سقف محتمل (p90)", "کف محتمل (p10)", "سابقه برد"].forEach((h, k) => {
+    hr.append(el("th", k >= 1 && k <= 8 ? "num" : "", h));
+  });
+  table.append(hr);
+  p.positions.forEach(x => {
+    const tr = el("tr");
+    const name = el("td", "");
+    const a = el("a", "", x.base + (x.fa ? " · " + x.fa : ""));
+    a.href = "#"; a.title = "تحلیل " + x.base;
+    a.addEventListener("click", (ev) => { ev.preventDefault(); analyzeFromUpside(x.base); });
+    name.append(a);
+    const buy = el("a", "note", "خرید در والکس ↗");
+    buy.href = wallexTradeUrl(x.base); buy.target = "_blank"; buy.rel = "noopener noreferrer";
+    buy.style.display = "block";
+    name.append(buy); tr.append(name);
+    tr.append(el("td", "num", fmtPrice(x.price)));
+    const tgt = el("td", x.expected_pct > 0 ? "num up" : x.expected_pct < 0 ? "num down" : "num");
+    tgt.append(el("b", "", fmtPrice(x.price * (1 + x.expected_pct / 100))));
+    tgt.append(el("div", "note", signedPct(x.expected_pct)));
+    tr.append(tgt);
+    tr.append(el("td", "num", x.weight_pct.toFixed(1) + "٪"));
+    const amt = el("td", "num");
+    const useTmn = d.currency === "TMN" && x.amount_tmn != null;
+    amt.append(el("div", "", useTmn ? fmtToman(x.amount_tmn) : fmtUsdt(x.amount_usdt)));
+    amt.append(el("div", "note", useTmn ? fmtUsdt(x.amount_usdt) : (x.amount_tmn != null ? fmtToman(x.amount_tmn) : "")));
+    tr.append(amt);
+    const step = Math.min(x.step, 8);
+    tr.append(el("td", "num", Number(x.quantity.toFixed(step)).toLocaleString("en-US", { maximumFractionDigits: step }) + " " + x.base));
+    tr.append(pctCell(x.expected_pct > 0 ? "num up" : x.expected_pct < 0 ? "num down" : "num", x.price, x.expected_pct));
+    tr.append(pctCell(x.upside_p90_pct > 0 ? "num up" : "num", x.price, x.upside_p90_pct));
+    tr.append(pctCell(x.downside_p10_pct < 0 ? "num down" : "num", x.price, x.downside_p10_pct));
+    tr.append(el("td", "num", x.hist_pct.toFixed(0) + "٪ (" + x.hist_n + ")"));
+    table.append(tr);
+  });
+  wrap.append(table);
+  card.append(wrap);
+  return card;
+}
+
+function groupDigits(s) {
+  // Persian/Arabic digits -> Latin, keep digits and one decimal point, group every 3 digits
+  s = String(s).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  s = s.replace(/[^\d.]/g, "");
+  const parts = s.split(".");
+  const intPart = parts[0].replace(/^0+(?=\d)/, "");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return parts.length > 1 ? grouped + "." + parts.slice(1).join("").slice(0, 2) : grouped;
+}
+
+async function loadPortfolio() {
+  const out = $("portfolioOut");
+  const amount = $("pAmount").value.replace(/,/g, "").trim();
+  const num = Number(amount);
+  if (!amount || !isFinite(num) || num <= 0) {
+    out.replaceChildren(el("div", "card err", "مبلغ معتبر وارد کنید."));
+    return;
+  }
+  out.replaceChildren(el("div", "card", "در حال بررسی همه‌ی ارزهای والکس (حدود ۱۵ ثانیه)…"));
+  $("pGo").disabled = true;
+  try {
+    const q = new URLSearchParams({ amount: String(num), currency: $("pCurrency").value, days: $("pDays").value });
+    const r = await fetch("/api/portfolio?" + q);
+    const d = await r.json();
+    if (!r.ok) { out.replaceChildren(el("div", "card err", d.error || "خطا")); return; }
+    renderPortfolio(d, out);
+  } catch {
+    out.replaceChildren(el("div", "card err", "ارتباط با برنامه برقرار نشد."));
+  } finally {
+    $("pGo").disabled = false;
+  }
+}
 
 function analyzeFromUpside(base) {
   showTab("analysis");
@@ -848,14 +1136,20 @@ function showTab(name) {
   $("analysisTab").style.display = name === "analysis" ? "" : "none";
   $("upsidePanel").style.display = name === "upside" ? "" : "none";
   $("downsidePanel").style.display = name === "downside" ? "" : "none";
+  $("portfolioPanel").style.display = name === "portfolio" ? "" : "none";
   if (name === "upside") loadUpside();
   if (name === "downside") loadDownside();
+  if (name === "portfolio") loadPortfolio();
 }
 tabs.forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
 ["uDays", "uDrift", "uFilter", "uLimit"].forEach(id => $(id).addEventListener("change", loadUpside));
 $("uRefresh").addEventListener("click", loadUpside);
 ["dDays", "dDrift", "dFilter", "dLimit"].forEach(id => $(id).addEventListener("change", loadDownside));
 $("dRefresh").addEventListener("click", loadDownside);
+$("pGo").addEventListener("click", loadPortfolio);
+["pCurrency", "pDays"].forEach(id => $(id).addEventListener("change", loadPortfolio));
+$("pAmount").addEventListener("input", (e) => { e.target.value = groupDigits(e.target.value); });
+$("pAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); loadPortfolio(); } });
 </script>
 </body>
 </html>

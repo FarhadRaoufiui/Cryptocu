@@ -13,8 +13,10 @@ from flask import Flask, jsonify, render_template, request
 from candle_patterns import scan_series
 from forecast import calibrate, forecast
 from news import available_sources, combine, fetch_news, news_summary
+from price_action import analyze as price_action
 from trendlines import detect, points_for_chart
 from daily_strategy import analyze_daily, backtest as daily_backtest
+from portfolio import build_all as build_portfolios, to_usdt, usdt_rate
 from upside import screen as upside_screen
 from signal_engine import analyze, parse_params
 from wallex_client import RES_SECONDS, VALID_RESOLUTIONS, get_candles, get_markets, get_symbols
@@ -23,6 +25,7 @@ app = Flask(__name__)
 _cache = {"symbols": None, "at": 0}
 _upside_cache = {"key": None, "at": 0, "data": None}
 _downside_cache = {"key": None, "at": 0, "data": None}
+_portfolio_cache = {"key": None, "at": 0, "data": None}
 
 
 def res_arg():
@@ -100,10 +103,10 @@ _FILTERS = ("strict", "any")
 
 
 def _screen_response(direction, cache):
-    drift = request.args.get("drift", "trend")
+    drift = request.args.get("drift", "none")
     if drift not in _DRIFTS:
         return jsonify({"error": "مبنای پیش‌بینی نامعتبر است."}), 400
-    filt = request.args.get("filter", "strict")
+    filt =request.args.get("filter", "strict")
     if filt not in _FILTERS:
         return jsonify({"error": "نوع غربال نامعتبر است."}), 400
     try:
@@ -137,6 +140,54 @@ def api_upside():
 def api_downside():
     """Mirror of /api/upside: Ichimoku-bearish coins likely to fall over the chosen horizon."""
     return _screen_response("down", _downside_cache)
+
+
+@app.get("/api/portfolio")
+def api_portfolio():
+    """Three buy portfolios (aggressive / balanced / low-risk) for a Toman or USDT budget.
+
+    Uses every Ichimoku-bullish coin (same screen as /api/upside with filter=any) so
+    there are enough candidates; quality is reflected in each coin's historical win
+    rate and downside. Cached for 5 minutes per (days, drift), like the screens."""
+    currency = request.args.get("currency", "TMN").upper()
+    currency = {"TOMAN": "TMN", "IRT": "TMN", "USD": "USDT"}.get(currency, currency)
+    if currency not in ("TMN", "USDT"):
+        return jsonify({"error": "واحد پول باید تومان یا دلار (USDT) باشد."}), 400
+    drift = request.args.get("drift", "none")
+    if drift not in _DRIFTS:
+        return jsonify({"error": "مبنای پیش‌بینی نامعتبر است."}), 400
+    try:
+        days = int(request.args.get("days", 7))
+    except ValueError:
+        return jsonify({"error": "پارامتر عددی نامعتبر است."}), 400
+    if days not in HORIZONS:
+        return jsonify({"error": "مدت زمان باید ۱، ۳، ۷ یا ۱۴ روز باشد."}), 400
+    amount = request.args.get("amount", "")
+    try:
+        to_usdt(amount, currency, 1)  # fail fast on a bad amount before the slow screen
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 422
+
+    key = (days, drift)
+    try:
+        if _portfolio_cache["key"] != key or time.time() - _portfolio_cache["at"] > 300:
+            markets = get_markets()
+            rows, skipped, errors = upside_screen(markets, drift=drift, days=days, strict=False)
+            mkt = {sym: {"minNotional": m.get("minNotional"), "minQty": m.get("minQty"),
+                         "stepSize": m.get("stepSize")}
+                   for sym, m in markets.items() if m.get("quoteAsset") == "USDT"}
+            _portfolio_cache.update(key=key, at=time.time(),
+                                    data=(rows, skipped, errors, mkt, usdt_rate(markets)))
+        rows, skipped, errors, mkt, rate = _portfolio_cache["data"]
+    except requests.RequestException:
+        return jsonify({"error": "دریافت قیمت‌ها از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+    try:
+        out = build_portfolios(rows, amount, currency, rate, mkt, days=days)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 422
+    out.update(drift=drift, total=len(rows), screened=len(rows) + skipped, errors=errors,
+               horizons=list(HORIZONS))
+    return jsonify(out)
 
 
 @app.get("/api/daily-strategy")
@@ -250,6 +301,30 @@ def api_lines():
         "candles": [{"t": c["t"], "o": c["o"], "h": c["h"], "l": c["l"], "c": c["c"]} for c in chart],
         "lines": lines,
     })
+
+
+@app.get("/api/price-action")
+def api_price_action():
+    """Market structure (HH/HL, BOS, CHoCH), support/resistance levels and liquidity sweeps."""
+    sym = normalize(request.args.get("symbol", ""))
+    res = res_arg()
+    if res is None:
+        return jsonify({"error": "تایم‌فریم نامعتبر است."}), 400
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        out = price_action(get_candles(sym, res, count=170))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 422
+    except (requests.RequestException, RuntimeError):
+        return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+    out["symbol"] = sym
+    out["name"] = known[sym]["fa"]
+    out["candles"] = [{"t": c["t"], "o": c["o"], "h": c["h"], "l": c["l"], "c": c["c"]} for c in out["candles"]]
+    return jsonify(out)
 
 
 @app.get("/api/analyze-news")

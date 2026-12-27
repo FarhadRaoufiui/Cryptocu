@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیش‌بینی ۷ روزه با ایچیموکو</title>
+<style>
+  :root { --bg:#0f1420; --card:#171e2e; --txt:#e6eaf2; --mut:#8b95a9; --up:#22c55e; --down:#ef4444; --mid:#f59e0b; --line:#2a3550; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:Tahoma, "Segoe UI", sans-serif; }
+  main { max-width:1200px; margin:0 auto; padding:24px 16px 48px; }
+  select { padding:12px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:14px; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px 18px; margin-bottom:14px; font-size:14px; }
+  .opts label { display:flex; align-items:center; gap:6px; cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .opts input { flex:none; width:16px; height:16px; margin:0; accent-color:#3b82f6; }
+  .opts .all { border-style:dashed; }
+  #sections { display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:14px; align-items:start; }
+  .sec { min-width:0; }
+  .sec.wide { grid-column:1 / -1; }
+  .sec > .card { margin-bottom:14px; }
+  @media (max-width:520px) { #sections { grid-template-columns:1fr; } }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--mut); font-size:13px; margin-bottom:20px; }
+  form { display:flex; gap:8px; margin-bottom:16px; }
+  input { flex:1; padding:12px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:16px; direction:ltr; text-align:left; }
+  button { padding:12px 22px; border:0; border-radius:10px; background:#3b82f6; color:#fff; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; }
+  .verdict { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .badge { font-size:22px; font-weight:bold; padding:8px 18px; border-radius:999px; }
+  .bullish { background:rgba(34,197,94,.15); color:var(--up); }
+  .bearish { background:rgba(239,68,68,.15); color:var(--down); }
+  .neutral { background:rgba(245,158,11,.15); color:var(--mid); }
+  .sym { font-size:18px; direction:ltr; }
+  .price { color:var(--mut); font-size:14px; direction:ltr; text-align:right; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { padding:8px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; font-size:14px; }
+  li:last-child { border:0; }
+  .p-pos { color:var(--up); } .p-neg { color:var(--down); } .p-zero { color:var(--mut); }
+  .levels { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; font-size:13px; color:var(--mut); }
+  .levels b { color:var(--txt); direction:ltr; display:inline-block; }
+  canvas { width:100%; height:260px; display:block; }
+  .legend { font-size:12px; color:var(--mut); margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; }
+  .err { color:var(--down); }
+  .note { color:var(--mut); font-size:12px; line-height:1.9; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--line); }
+  .tab { background:transparent; color:var(--mut); border-radius:10px 10px 0 0; padding:10px 16px; font-size:14px; }
+  .tab.active { background:var(--card); color:var(--txt); border:1px solid var(--line); border-bottom-color:var(--card); margin-bottom:-1px; }
+  .final { border-width:2px; }
+  .final h2 { font-size:15px; margin:0 0 10px; color:var(--mut); font-weight:normal; }
+  .bar { height:8px; border-radius:6px; background:var(--line); position:relative; margin:10px 0 4px; }
+  .bar i { position:absolute; top:-3px; width:4px; height:14px; border-radius:2px; background:var(--txt); transform:translateX(-50%); }
+  .barlbl { display:flex; justify-content:space-between; font-size:11px; color:var(--mut); }
+  .warn { color:var(--mid); font-size:13px; margin-top:10px; }
+  .ni { padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; line-height:1.7; direction:ltr; text-align:left; }
+  .ni:last-child { border:0; }
+  .ni a { color:var(--txt); text-decoration:none; }
+  .ni a:hover { text-decoration:underline; }
+  .ni small { color:var(--mut); display:block; }
+  .tag { display:inline-block; font-size:11px; padding:1px 8px; border-radius:999px; margin-right:6px; }
+  .tag.s1 { background:rgba(34,197,94,.15); color:var(--up); }
+  .tag.s-1 { background:rgba(239,68,68,.15); color:var(--down); }
+  .tag.s0 { background:rgba(139,149,169,.15); color:var(--mut); }
+</style>
+</head>
+<body>
+<main>
+  <h1>تحلیل یکجا: ایچیموکو، اخبار، الگوها، پیش‌بینی و خطوط روند</h1>
+  <div class="sub">داده‌ی زنده از والکس · نماد را وارد کنید، مثلاً BTC یا XAUT · گزینه‌های مورد نظر را تیک بزن</div>
+
+  <form id="f">
+    <input id="q" list="syms" placeholder="BTC را وارد کن و Enter بزن" autocomplete="off" autofocus>
+    <datalist id="syms"></datalist>
+    <select id="tf" title="تایم‌فریم">
+      <option value="1">۱ دقیقه</option>
+      <option value="15">۱۵ دقیقه</option>
+      <option value="60">۱ ساعت</option>
+      <option value="240">۴ ساعت</option>
+      <option value="480">۸ ساعت</option>
+      <option value="720">۱۲ ساعت</option>
+      <option value="1D" selected>۱ روز</option>
+      <option value="2D">۲ روز</option>
+      <option value="3D">۳ روز</option>
+    </select>
+    <button id="go">تحلیل</button>
+  </form>
+
+  <div id="chips" class="opts"></div>
+
+  <div class="opts">
+    <label class="all"><input type="checkbox" id="all"> همه</label>
+    <label><input type="checkbox" name="opt" value="ich" checked> تحلیل ایچیموکو</label>
+    <label><input type="checkbox" name="opt" value="news"> بررسی همراه با اخبار (شامل ایچیموکو)</label>
+    <label><input type="checkbox" name="opt" value="pat"> الگوی کندلی روی نمودار</label>
+    <label><input type="checkbox" name="opt" value="fc"> پیش‌بینی ۷ روز آینده</label>
+    <label><input type="checkbox" name="opt" value="tl"> خط روند و کانال</label>
+  </div>
+
+  <div id="sections"></div>
+
+  <p class="note">این ابزار فقط یک اندیکاتور (ایچیموکو روی کندل روزانه) را می‌خواند و پیش‌بینی قطعی نیست. نتیجه توصیه‌ی خرید یا فروش نیست.</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LABEL = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی / بدون روند مشخص" };
+
+fetch("/api/symbols").then(r => r.json()).then(list => {
+  const dl = $("syms");
+  list.forEach(s => { const o = document.createElement("option"); o.value = s.replace(/USDT$/, ""); dl.appendChild(o); });
+});
+
+function fmt(n) { return Number(n).toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 6 : 2 }); }
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function render(d, out) {
+  out.replaceChildren();
+
+  const top = el("div", "card verdict");
+  const left = el("div");
+  left.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت: " + fmt(d.price) + " USDT"));
+  const b = el("div", "badge " + d.verdict, LABEL[d.verdict]);
+  top.append(left, b);
+  out.append(top);
+
+  const sc = el("div", "card");
+  sc.append(el("div", "", "امتیاز: " + d.score + " از " + d.max_score + " (مثبت = صعودی، منفی = نزولی)"));
+  const ul = el("ul");
+  d.reasons.forEach(r => {
+    const li = el("li");
+    li.append(el("span", "", r.text), el("span", r.points > 0 ? "p-pos" : r.points < 0 ? "p-neg" : "p-zero", (r.points > 0 ? "+" : "") + r.points));
+    ul.append(li);
+  });
+  sc.append(ul);
+  if (d.probability_up && d.probability_up.probability_up_pct !== null) {
+    sc.append(el("div", "note", "احتمال صعود در ۷ روز آینده بر اساس سابقه‌ی همین سیگنال روی همین نماد: " +
+      d.probability_up.probability_up_pct.toFixed(0) + "٪ (" + d.probability_up.up_count + " از " +
+      d.probability_up.n + " نمونه‌ی گذشته، میانگین‌گیری‌شده با ۵۰٪)."));
+  }
+  if (d.abstain) {
+    sc.append(el("div", "warn", "⚠ قیمت " + d.cloud_distance_pct.toFixed(0) +
+      "٪ از ابر ایچیموکو فاصله دارد؛ در داده‌های گذشته سیگنال جهتدار در این حالت قابل اعتماد نبوده، پس این حکم پیش‌بینی جهت نیست."));
+  }
+  out.append(sc);
+
+  const lv = el("div", "card levels");
+  [["تنکان", d.levels.tenkan], ["کیجون", d.levels.kijun], ["لبه‌ی بالای ابر", d.levels.cloud_top], ["لبه‌ی پایین ابر", d.levels.cloud_bottom]]
+    .forEach(([k, v]) => { const x = el("div", "", k + ": "); x.append(el("b", "", fmt(v))); lv.append(x); });
+  out.append(lv);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); ch.append(cv);
+  const lg = el("div", "legend");
+  [["قیمت", "#e6eaf2"], ["تنکان", "#38bdf8"], ["کیجون", "#f472b6"], ["ابر", "#22c55e"]].forEach(([k, c]) => {
+    const s = el("span", "", "● " + k); s.style.color = c; lg.append(s);
+  });
+  ch.append(lg); out.append(ch);
+  draw(cv, d.chart);
+  if (d.final) renderNews(d, out);
+}
+
+const NEWS_LABEL = { positive: "مثبت", negative: "منفی", neutral: "خنثی", no_news: "خبری یافت نشد" };
+
+function renderNews(d, out) {
+  const f = d.final, n = d.news, s = n.summary;
+
+  const fin = el("div", "card final");
+  fin.append(el("h2", "", "ارزیابی نهایی (۷۰٪ ایچیموکو + ۳۰٪ اخبار)"));
+  const row = el("div", "verdict");
+  row.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "badge " + f.verdict, LABEL[f.verdict]));
+  fin.append(row);
+  const bar = el("div", "bar"); const mark = el("i");
+  mark.style.left = Math.max(0, Math.min(100, (f.score + 1) * 50)) + "%"; bar.append(mark); fin.append(bar);
+  const bl = el("div", "barlbl"); bl.append(el("span", "", "نزولی (−۱)"), el("span", "", "امتیاز: " + f.score.toFixed(2)), el("span", "", "صعودی (+۱)")); fin.append(bl);
+  const sum = el("div", "", "ایچیموکو: " + LABEL[d.ichimoku_verdict] + " (" + d.score + " از " + d.max_score + ") · اخبار: " + NEWS_LABEL[s.label] +
+    " (" + s.pos + " مثبت، " + s.neg + " منفی، " + s.neutral + " خنثی)");
+  sum.style.cssText = "font-size:13px;margin-top:10px;color:var(--mut)"; fin.append(sum);
+  if (d.probability_up && d.probability_up.probability_up_pct !== null) {
+    const pr = el("div", "", "احتمال صعود در ۷ روز آینده بر اساس سابقه‌ی همین سیگنال: " +
+      d.probability_up.probability_up_pct.toFixed(0) + "٪ (" + d.probability_up.up_count + " از " + d.probability_up.n + " نمونه)");
+    pr.style.cssText = "font-size:13px;margin-top:6px;color:var(--mut)"; fin.append(pr);
+  }
+  if (d.abstain) {
+    fin.append(el("div", "warn", "⚠ قیمت " + d.cloud_distance_pct.toFixed(0) +
+      "٪ از ابر ایچیموکو فاصله دارد؛ در داده‌های گذشته سیگنال جهتدار در این حالت قابل اعتماد نبوده، پس این حکم پیش‌بینی جهت نیست."));
+  }
+  if (f.agree === false) fin.append(el("div", "warn", "⚠ اخبار و ایچیموکو با هم هم‌جهت نیستند؛ اطمینان به این نتیجه کمتر است."));
+  if (f.agree === true) fin.append(el("div", "warn", "اخبار و ایچیموکو هم‌جهت‌اند."));
+  if (n.error) fin.append(el("div", "warn", n.error));
+  out.prepend(fin);
+
+  const nc = el("div", "card");
+  nc.append(el("div", "", "اخبار ۷ روز اخیر (" + n.items.length + ")"));
+  nc.firstChild.style.marginBottom = "8px";
+  if (!n.items.length) nc.append(el("div", "note", "خبری پیدا نشد."));
+  n.items.forEach(it => {
+    const row = el("div", "ni");
+    const tag = el("span", "tag s" + it.sentiment, it.sentiment > 0 ? "مثبت" : it.sentiment < 0 ? "منفی" : "خنثی");
+    row.append(tag);
+    if (it.link) { const a = el("a", "", it.title); a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer"; row.append(a); }
+    else row.append(document.createTextNode(it.title));
+    const when = it.ts ? new Date(it.ts * 1000).toLocaleDateString("en-GB") : "";
+    row.append(el("small", "", [it.source, when].filter(Boolean).join(" · ")));
+    nc.append(row);
+  });
+  nc.append(el("p", "note", "احساس خبرها فقط از روی کلمات کلیدی در تیتر حدس زده می‌شود (نه فهم واقعی متن) و دقتش آزمایش نشده است."));
+  out.append(nc);
+}
+
+function draw(cv, c) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const all = [].concat(c.close, c.tenkan, c.kijun, c.span_a, c.span_b).filter(v => v !== null);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const pad = (hi - lo) * 0.05 || 1; lo -= pad; hi += pad;
+  const n = c.close.length;
+  const x = (i) => 8 + (W - 16) * i / (n - 1);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+
+  // cloud (fill between span_a and span_b where both exist)
+  for (let i = 0; i < n - 1; i++) {
+    const a0 = c.span_a[i], b0 = c.span_b[i], a1 = c.span_a[i + 1], b1 = c.span_b[i + 1];
+    if ([a0, b0, a1, b1].some(v => v === null)) continue;
+    g.fillStyle = (a0 + a1 >= b0 + b1) ? "rgba(34,197,94,.22)" : "rgba(239,68,68,.22)";
+    g.beginPath(); g.moveTo(x(i), y(a0)); g.lineTo(x(i + 1), y(a1)); g.lineTo(x(i + 1), y(b1)); g.lineTo(x(i), y(b0)); g.closePath(); g.fill();
+  }
+  const line = (arr, color, w) => {
+    g.strokeStyle = color; g.lineWidth = w; g.beginPath(); let on = false;
+    arr.forEach((v, i) => { if (v === null) { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; });
+    g.stroke();
+  };
+  line(c.tenkan, "#38bdf8", 1.3); line(c.kijun, "#f472b6", 1.3); line(c.close, "#e6eaf2", 2);
+}
+
+const BIAS_FA = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی" };
+
+function renderPatterns(d, out) {
+  out.replaceChildren();
+  const top = el("div", "card verdict");
+  top.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت: " + fmt(d.price) + " USDT"));
+  out.append(top);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); ch.append(cv);
+  const lg = el("div", "legend");
+  lg.append(el("span", "", "▲ الگوی صعودی (زیر کندل)"), el("span", "", "▼ الگوی نزولی (روی کندل)"), el("span", "", "● خنثی"));
+  ch.append(lg); out.append(ch);
+  drawPatterns(cv, d.candles, d.patterns);
+
+  const list = el("div", "card");
+  list.append(el("div", "", "الگوهای ۶۰ روز اخیر (" + d.patterns.length + ")"));
+  list.firstChild.style.marginBottom = "8px";
+  if (!d.patterns.length) list.append(el("div", "note", "در ۶۰ روز اخیر هیچ الگوی کندلی تشخیص داده نشد."));
+  d.patterns.slice().reverse().forEach(p => {
+    const row = el("div", "ni");
+    row.append(el("span", "tag s" + (p.bias === "bullish" ? "1" : p.bias === "bearish" ? "-1" : "0"), BIAS_FA[p.bias]));
+    row.append(document.createTextNode(p.fa + "  "));
+    const when = new Date(p.t * 1000).toLocaleDateString("en-GB");
+    row.append(el("small", "", when + " · " + (p.days_ago === 0 ? "امروز" : p.days_ago + " روز قبل") + " · " + p.en));
+    list.append(row);
+  });
+  list.append(el("p", "note", "قواعد تشخیص تقریبی‌اند. در backtest روزانه، این الگوها روی داده‌ی والکس سیگنال مفیدی نشان ندادند (بخش مستند الگوها را ببینید)."));
+  out.append(list);
+}
+
+function drawPatterns(cv, cs, pats) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const n = cs.length;
+  let lo = Math.min(...cs.map(c => c.l)), hi = Math.max(...cs.map(c => c.h));
+  const pad = (hi - lo) * 0.12 || 1; lo -= pad; hi += pad;
+  const cw = (W - 16) / n;
+  const x = (i) => 8 + cw * (i + 0.5);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+  const up = "#22c55e", down = "#ef4444";
+
+  cs.forEach((c, i) => {
+    const col = c.c >= c.o ? up : down;
+    g.strokeStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x(i), y(c.h)); g.lineTo(x(i), y(c.l)); g.stroke();
+    const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
+    g.fillStyle = col;
+    g.fillRect(x(i) - Math.max(1, cw * 0.3), top, Math.max(2, cw * 0.6), Math.max(1, bot - top));
+  });
+
+  const perIdx = {};
+  pats.forEach(p => {
+    const c = cs[p.x];
+    if (!c) return;
+    const k = perIdx[p.x] = (perIdx[p.x] || 0) + 1;
+    const cx = x(p.x);
+    const color = p.bias === "bullish" ? up : p.bias === "bearish" ? down : "#f59e0b";
+    const lift = 14 * k;
+    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 1.5;
+    g.strokeRect(cx - cw / 2 - 2, y(c.h) - 4, cw + 4, y(c.l) - y(c.h) + 8);
+    g.beginPath();
+    if (p.bias === "bullish") {
+      const ty = y(c.l) + 6 + lift;
+      g.moveTo(cx, ty - 7); g.lineTo(cx - 5, ty); g.lineTo(cx + 5, ty); g.closePath(); g.fill();
+      g.font = "11px Tahoma, sans-serif"; g.textAlign = "center"; g.fillText(p.fa, cx, ty + 12);
+    } else {
+      const ty = y(c.h) - 6 - lift;
+      g.moveTo(cx, ty + 7); g.lineTo(cx - 5, ty); g.lineTo(cx + 5, ty); g.closePath(); g.fill();
+      g.font = "11px Tahoma, sans-serif"; g.textAlign = "center"; g.fillText(p.fa, cx, ty - 6);
+    }
+  });
+}
+
+function renderForecast(d, out) {
+  out.replaceChildren();
+  const last = d.bands[d.bands.length - 1];
+  const chg = (v) => (100 * (v / d.price - 1)).toFixed(1) + "%";
+  const top = el("div", "card verdict");
+  top.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت امروز: " + fmt(d.price) + " USDT"));
+  out.append(top);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); ch.append(cv);
+  const lg = el("div", "legend");
+  lg.append(el("span", "", "● قیمت گذشته"), el("span", "", "● میانه‌ی پیش‌بینی"), el("span", "", "▮ بازه‌ی ۸۰٪ (p10 تا p90)"));
+  lg.children[0].style.color = "#e6eaf2"; lg.children[1].style.color = "#38bdf8"; lg.children[2].style.color = "rgba(56,189,248,.35)";
+  ch.append(lg); out.append(ch);
+  drawForecast(cv, d);
+
+  const sum = el("div", "card");
+  sum.append(el("div", "", "پیش‌بینی روز ۷ام:"));
+  const ul = el("ul"); ul.style.marginTop = "8px";
+  [["بازه‌ی پایین (p10)", fmt(last.p10), chg(last.p10)],
+   ["میانه (p50)", fmt(last.p50), chg(last.p50)],
+   ["بازه‌ی بالا (p90)", fmt(last.p90), chg(last.p90)]].forEach(([k, v, c]) => {
+    const li = el("li"); li.append(el("span", "", k), el("span", "", v + "  (" + c + ")")); ul.append(li);
+  });
+  sum.append(ul);
+  out.append(sum);
+
+  const cal = d.calibration;
+  const warn = el("div", "card");
+  warn.append(el("div", "", "صحت این روش روی داده‌ی گذشته‌ی همین نماد:"));
+  warn.append(el("div", "note", "بازه‌ی ۸۰٪ در " + cal.coverage_pct.toFixed(0) + "٪ موارد واقعاً شامل قیمت بعدی بوده است (هدف ۸۰٪). " +
+    "جهت میانه در " + cal.direction_pct.toFixed(0) + "٪ موارد درست بوده است (شانس تصادفی ۵۰٪)."));
+  warn.append(el("p", "note", "این یک محدوده‌ی احتمالی بر پایه‌ی نوسان گذشته است، نه پیش‌بینی جهت. میانه تقریباً همان قیمت امروز است، چون فرض کرده‌ایم روند ادامه نمی‌یابد. توصیه‌ی معامله نیست."));
+  out.append(warn);
+}
+
+function drawForecast(cv, d) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const hc = d.history.close, nb = d.bands.length;
+  const all = hc.concat(d.bands.flatMap(b => [b.p10, b.p90]));
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const total = hc.length + nb;
+  const x = (i) => 8 + (W - 16) * i / (total - 1);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+  const start = hc.length - 1;
+
+  g.fillStyle = "rgba(56,189,248,.2)";
+  g.beginPath();
+  g.moveTo(x(start), y(d.price));
+  d.bands.forEach((b, k) => g.lineTo(x(start + k + 1), y(b.p90)));
+  for (let k = nb - 1; k >= 0; k--) g.lineTo(x(start + k + 1), y(d.bands[k].p10));
+  g.closePath(); g.fill();
+
+  g.strokeStyle = "#e6eaf2"; g.lineWidth = 2; g.beginPath();
+  hc.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))));
+  g.stroke();
+
+  g.strokeStyle = "#38bdf8"; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath();
+  g.moveTo(x(start), y(d.price));
+  d.bands.forEach((b, k) => g.lineTo(x(start + k + 1), y(b.p50)));
+  g.stroke(); g.setLineDash([]);
+}
+
+let manual = [];   // user-drawn segments: {a:{i,p}, b:{i,p}}
+let tlView = null; // last drawn chart state, for click → (index, price) mapping
+
+function renderLines(d, out) {
+  out.replaceChildren();
+  manual = [];
+  const top = el("div", "card verdict");
+  top.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت: " + fmt(d.price) + " USDT"));
+  out.append(top);
+
+  const ch = el("div", "card");
+  const cv = el("canvas"); cv.style.cursor = "crosshair"; cv.style.height = "340px"; ch.append(cv);
+  const lg = el("div", "legend");
+  const legend = [["کندل‌ها", "#e6eaf2"], ["خط روند حمایت", "#22c55e"], ["خط روند مقاومت", "#ef4444"], ["کانال", "#f59e0b"], ["خط دستی", "#38bdf8"]];
+  legend.forEach(([k, c]) => { const s = el("span", "", "● " + k); s.style.color = c; lg.append(s); });
+  const clr = el("button", "", "پاک کردن خطوط دستی");
+  clr.style.cssText = "padding:4px 10px;font-size:12px;margin-right:auto;";
+  clr.type = "button";
+  clr.addEventListener("click", () => { manual = []; redrawLines(cv, d); });
+  lg.append(clr);
+  ch.append(lg); out.append(ch);
+  cv.addEventListener("click", (ev) => {
+    const r = cv.getBoundingClientRect();
+    const px = ev.clientX - r.left, py = ev.clientY - r.top;
+    const pt = tlView.toData(px, py);
+    const last = manual[manual.length - 1];
+    if (!last || last.b) manual.push({ a: pt, b: null });
+    else last.b = pt;
+    redrawLines(cv, d);
+  });
+  redrawLines(cv, d);
+
+  const list = el("div", "card");
+  list.append(el("div", "", "خطوط خودکار (" + d.lines.length + ")"));
+  list.firstChild.style.marginBottom = "8px";
+  if (!d.lines.length) list.append(el("div", "note", "در ۱۲۰ روز اخیر خط روند معتبری پیدا نشد (نقطه‌های محوری کافی نیستند یا خط خیلی از قیمت فاصله دارد)."));
+  const KIND = { support: "خط روند حمایت (صعودی)", resistance: "خط روند مقاومت" };
+  d.lines.forEach(l => {
+    const row = el("div", "ni");
+    const brk = l.broken ? (l.broken === "below" ? " · شکسته‌شده به پایین" : " · شکسته‌شده به بالا") : " · دست‌نخورده";
+    row.append(document.createTextNode(KIND[l.kind] + brk));
+    row.append(el("small", "", "شیب: " + l.slope_pct_per_day.toFixed(2) + "٪ در روز · کانال موازی هم رسم شده است"));
+    list.append(row);
+  });
+  list.append(el("p", "note", "خطوط خودکار از نقاط محوری (سقف و کف‌های تأییدشده) ساخته می‌شوند. برای رسم دستی، دو نقطه روی نمودار کلیک کن؛ خط آبی ساخته می‌شود. شکستن خط صرفاً به معنی وضعیت آخرین کندل است، نه سیگنال معاملاتی."));
+  out.append(list);
+}
+
+function redrawLines(cv, d) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = d.candles, n = cs.length;
+  let lo = Math.min(...cs.map(c => c.l)), hi = Math.max(...cs.map(c => c.h));
+  const all = [lo, hi];
+  d.lines.forEach(l => { all.push(l.channel[0][1], l.channel[1][1], l.trend[0][1], l.trend[1][1]); });
+  lo = Math.min(...all); hi = Math.max(...all);
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const cw = (W - 16) / n;
+  const x = (i) => 8 + cw * (i + 0.5);
+  const y = (v) => H - 8 - (H - 16) * (v - lo) / (hi - lo);
+  const xi = (px) => (px - 8) / cw - 0.5;
+  const pv = (py) => lo + (H - 8 - py) / (H - 16) * (hi - lo);
+  tlView = { toData: (px, py) => ({ i: xi(px), p: pv(py) }) };
+
+  cs.forEach((c, i) => {
+    const col = c.c >= c.o ? "#22c55e" : "#ef4444";
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x(i), y(c.h)); g.lineTo(x(i), y(c.l)); g.stroke();
+    const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
+    g.fillRect(x(i) - Math.max(1, cw * 0.3), top, Math.max(2, cw * 0.6), Math.max(1, bot - top));
+  });
+
+  const seg = (a, b, color, dash, width) => {
+    g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []);
+    g.beginPath(); g.moveTo(x(a[0]), y(a[1])); g.lineTo(x(b[0]), y(b[1])); g.stroke(); g.setLineDash([]);
+  };
+  d.lines.forEach(l => {
+    const trendColor = l.kind === "support" ? "#22c55e" : "#ef4444";
+    seg(l.channel[0], l.channel[1], "#f59e0b", [5, 4], 1.2);
+    seg(l.trend[0], l.trend[1], trendColor, [], 2);
+  });
+  manual.forEach(m => {
+    if (!m.b) return;
+    seg([m.a.i, m.a.p], [m.b.i, m.b.p], "#38bdf8", [], 2);
+  });
+}
+
+const OPTS = {
+  ich:  { label: "تحلیل ایچیموکو",       url: "/api/analyze",      fn: render },
+  news: { label: "بررسی با اخبار",        url: "/api/analyze-news", fn: render, wide: true },
+  pat:  { label: "الگوی کندلی",           url: "/api/patterns",     fn: renderPatterns },
+  fc:   { label: "پیش‌بینی ۷ روز آینده",  url: "/api/forecast",     fn: renderForecast },
+  tl:   { label: "خط روند و کانال",       url: "/api/lines",        fn: renderLines, wide: true },
+};
+
+const optBoxes = () => [...document.querySelectorAll("input[name=opt]")];
+$("all").addEventListener("change", (e) => optBoxes().forEach(b => b.checked = e.target.checked));
+optBoxes().forEach(b => b.addEventListener("change", () => {
+  $("all").checked = optBoxes().every(x => x.checked);
+}));
+
+const selected = [];   // chosen coins, e.g. ["BTC", "XAUT"]
+
+function normCoin(v) { return v.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/(USDT|TMN)$/, ""); }
+
+function renderChips() {
+  const box = $("chips"); box.replaceChildren();
+  selected.forEach((c, idx) => {
+    const chip = el("label");
+    chip.append(el("span", "", c));
+    const x = el("button", "", "×");
+    x.type = "button";
+    x.style.cssText = "padding:0 6px;font-size:14px;background:transparent;color:var(--mut);";
+    x.addEventListener("click", () => { selected.splice(idx, 1); renderChips(); });
+    chip.append(x);
+    box.append(chip);
+  });
+}
+
+function addCoin() {
+  const c = normCoin($("q").value);
+  $("q").value = "";
+  if (c && !selected.includes(c)) selected.push(c);
+  renderChips();
+}
+
+$("q").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); addCoin(); }
+});
+$("q").addEventListener("change", addCoin);   // picking from the datalist
+
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  addCoin();
+  if (!selected.length) return;
+  const picked = optBoxes().filter(b => b.checked).map(b => b.value);
+  const host = $("sections"); host.replaceChildren();
+  if (!picked.length) { host.append(el("div", "card err", "حداقل یک گزینه را تیک بزن.")); return; }
+  // the news option already includes the Ichimoku verdict, so skip the plain one
+  const list = picked.includes("news") ? picked.filter(k => k !== "ich") : picked;
+  const tf = $("tf").value;
+  $("go").disabled = true;
+  const jobs = [];
+  selected.forEach(coin => {
+    const block = el("div", "sec wide");
+    block.append(el("h2", "", coin + " · " + ({"1":"۱ دقیقه","15":"۱۵ دقیقه","60":"۱ ساعت","240":"۴ ساعت","480":"۸ ساعت","720":"۱۲ ساعت","1D":"۱ روز","2D":"۲ روز","3D":"۳ روز"})[tf]));
+    block.firstChild.style.cssText = "font-size:17px;margin:18px 0 8px;";
+    const grid = el("div", "");
+    grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;align-items:start;";
+    block.append(grid);
+    host.append(block);
+    list.forEach(key => {
+      const cfg = OPTS[key];
+      const sec = el("section", "sec" + (cfg.wide ? " wide" : ""));
+      sec.style.gridColumn = cfg.wide ? "1 / -1" : "";
+      sec.append(el("div", "card", cfg.label + ": در حال دریافت…"));
+      grid.append(sec);
+      jobs.push((async () => {
+        try {
+          const r = await fetch(cfg.url + "?symbol=" + encodeURIComponent(coin + "USDT") + "&resolution=" + encodeURIComponent(tf));
+          const d = await r.json();
+          if (!r.ok) sec.replaceChildren(el("div", "card err", cfg.label + ": " + (d.error || "خطا")));
+          else cfg.fn(d, sec);
+        } catch {
+          sec.replaceChildren(el("div", "card err", cfg.label + ": ارتباط با برنامه برقرار نشد."));
+        }
+      })());
+    });
+  });
+  await Promise.all(jobs);
+  $("go").disabled = false;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+"""Local web app: type a coin, get a 7-day Ichimoku (daily) outlook.
+
+Run:  python app.py   then open http://127.0.0.1:5000
+"""
+import re
+import time
+
+import xml.etree.ElementTree as ET
+
+import requests
+from flask import Flask, jsonify, render_template, request
+
+from candle_patterns import scan_series
+from forecast import calibrate, forecast
+from news import combine, fetch_news, news_summary
+from trendlines import detect, points_for_chart
+from daily_strategy import analyze_daily, backtest as daily_backtest
+from signal_engine import analyze
+from wallex_client import RES_SECONDS, VALID_RESOLUTIONS, get_candles, get_symbols
+
+app = Flask(__name__)
+_cache = {"symbols": None, "at": 0}
+
+
+def res_arg():
+    r = request.args.get("resolution", "1D")
+    return r if r in VALID_RESOLUTIONS else None
+
+
+def symbols():
+    if not _cache["symbols"] or time.time() - _cache["at"] > 600:
+        _cache["symbols"] = get_symbols()
+        _cache["at"] = time.time()
+    return _cache["symbols"]
+
+
+def normalize(q):
+    q = re.sub(r"[^A-Za-z0-9]", "", q or "").upper()
+    if not q:
+        return ""
+    if q.endswith("USDT") or q.endswith("TMN"):
+        return q
+    return q + "USDT"
+
+
+@app.get("/")
+def index():
+    return render_template("index.html")
+
+
+@app.get("/api/symbols")
+def api_symbols():
+    try:
+        return jsonify([s for s, v in symbols().items() if v["quote"] == "USDT"])
+    except requests.RequestException:
+        return jsonify([])
+
+
+@app.get("/api/analyze")
+def api_analyze():
+    sym = normalize(request.args.get("symbol", ""))
+    res = res_arg()
+    if res is None:
+        return jsonify({"error": "تایم‌فریم نامعتبر است."}), 400
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        candles = get_candles(sym, res, count=400)
+        out = analyze(candles)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 422
+    except (requests.RequestException, RuntimeError):
+        return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+    out["symbol"] = sym
+    out["name"] = known[sym]["fa"]
+    return jsonify(out)
+
+
+@app.get("/api/daily-strategy")
+def api_daily_strategy():
+    """EMA200+ADX / Donchian / volume / ATR-stop strategy. Daily timeframe only."""
+    sym = normalize(request.args.get("symbol", ""))
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        candles = get_candles(sym, "1D", count=1000)
+        out = analyze_daily(candles)
+        bt = daily_backtest(candles)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 422
+    except (requests.RequestException, RuntimeError):
+        return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+    out["symbol"] = sym
+    out["name"] = known[sym]["fa"]
+    out["backtest"] = {k: bt[k] for k in ("n", "win_pct", "total_pct", "max_dd_pct", "buy_hold_pct")}
+    return jsonify(out)
+
+
+@app.get("/api/patterns")
+def api_patterns():
+    sym = normalize(request.args.get("symbol", ""))
+    res = res_arg()
+    if res is None:
+        return jsonify({"error": "تایم‌فریم نامعتبر است."}), 400
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        candles = get_candles(sym, res, count=170)
+    except (requests.RequestException, RuntimeError):
+        return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+
+    tail = 60
+    start = max(0, len(candles) - tail)
+    found = scan_series(candles, start)
+    n = len(candles)
+    patterns = [dict(p, x=p["i"] - start, days_ago=n - 1 - p["i"]) for p in found]
+    return jsonify({
+        "symbol": sym,
+        "name": known[sym]["fa"],
+        "price": candles[-1]["c"],
+        "candles": candles[start:],
+        "patterns": patterns,
+    })
+
+
+@app.get("/api/forecast")
+def api_forecast():
+    sym = normalize(request.args.get("symbol", ""))
+    res = res_arg()
+    if res is None:
+        return jsonify({"error": "تایم‌فریم نامعتبر است."}), 400
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        candles = get_candles(sym, res, count=170)
+    except (requests.RequestException, RuntimeError):
+        return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+    closes = [c["c"] for c in candles]
+    bands = forecast(closes)
+    last_t = candles[-1]["t"]
+    tail = 60
+    return jsonify({
+        "symbol": sym,
+        "name": known[sym]["fa"],
+        "price": closes[-1],
+        "history": {"t": [c["t"] for c in candles[-tail:]], "close": closes[-tail:]},
+        "bands": [dict(b, t=last_t + RES_SECONDS[res] * b["day"]) for b in bands],
+        "calibration": calibrate(closes, n_sims=300, step=5),
+    })
+
+
+@app.get("/api/lines")
+def api_lines():
+    sym = normalize(request.args.get("symbol", ""))
+    res = res_arg()
+    if res is None:
+        return jsonify({"error": "تایم‌فریم نامعتبر است."}), 400
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        candles = get_candles(sym, res, count=170)
+    except (requests.RequestException, RuntimeError):
+        return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+    chart = candles[-120:]
+    items = detect(chart, k=3)
+    lines = []
+    for it in items:
+        trend, chan = points_for_chart(it, len(chart))
+        lines.append({"kind": it["kind"], "broken": it["broken"], "slope_pct_per_day": it["slope_pct_per_day"],
+                      "trend": trend, "channel": chan})
+    return jsonify({
+        "symbol": sym,
+        "name": known[sym]["fa"],
+        "price": candles[-1]["c"],
+        "candles": [{"t": c["t"], "o": c["o"], "h": c["h"], "l": c["l"], "c": c["c"]} for c in chart],
+        "lines": lines,
+    })
+
+
+@app.get("/api/analyze-news")
+def api_analyze_news():
+    sym = normalize(request.args.get("symbol", ""))
+    res = res_arg()
+    if res is None:
+        return jsonify({"error": "تایم‌فریم نامعتبر است."}), 400
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        out = analyze(get_candles(sym, res, count=400))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 422
+    except (requests.RequestException, RuntimeError):
+        return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+
+    info = known[sym]
+    news_error = None
+    try:
+        items = fetch_news(info["en"] or info["base"], info["base"])
+    except (requests.RequestException, ET.ParseError):
+        items, news_error = [], "دریافت اخبار ناموفق بود؛ نتیجه فقط بر پایه‌ی ایچیموکو است."
+    summary = news_summary(items)
+    out["symbol"] = sym
+    out["name"] = info["fa"]
+    out["news"] = {"items": items, "summary": summary, "error": news_error}
+    out["ichimoku_verdict"] = out["verdict"]
+    out["final"] = combine(out["score"], out["max_score"], summary)
+    return jsonify(out)
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)

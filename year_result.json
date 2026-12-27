@@ -1,0 +1,1012 @@
+{
+ "windows": {
+  "1": {
+   "market_mean": 2.7594251657909368,
+   "market_up_pct": 61.8421052631579,
+   "n_mkt": 152,
+   "down_strict": {
+    "n": 29,
+    "n_live": 29,
+    "hit_pct": 34.48275862068966,
+    "claimed_pct": 58.79242782598979,
+    "mean_actual": 1.3293075452331622,
+    "mean_expected": -1.0519971613792003,
+    "in_band_pct": 93.10344827586206
+   },
+   "down_any": {
+    "n": 32,
+    "n_live": 32,
+    "hit_pct": 34.375,
+    "claimed_pct": 57.72979883217828,
+    "mean_actual": 2.705569201084954,
+    "mean_expected": -0.9968567531294801,
+    "in_band_pct": 87.5
+   }
+  },
+  "2": {
+   "market_mean": -15.075713018997334,
+   "market_up_pct": 13.095238095238095,
+   "n_mkt": 168,
+   "up_strict": {
+    "n": 1,
+    "n_live": 1,
+    "hit_pct": 0.0,
+    "claimed_pct": 53.71517027863777,
+    "mean_actual": -4.034273473759386,
+    "mean_expected": -0.06944338408031436,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 2,
+    "n_live": 2,
+    "hit_pct": 0.0,
+    "claimed_pct": 46.545085139318886,
+    "mean_actual": -5.2109693359986275,
+    "mean_expected": -0.3827993173505517,
+    "in_band_pct": 100.0
+   },
+   "down_strict": {
+    "n": 45,
+    "n_live": 45,
+    "hit_pct": 82.22222222222223,
+    "claimed_pct": 58.430308008657924,
+    "mean_actual": -15.018405758755335,
+    "mean_expected": -0.6954350316654713,
+    "in_band_pct": 31.11111111111111
+   },
+   "down_any": {
+    "n": 47,
+    "n_live": 47,
+    "hit_pct": 82.97872340425532,
+    "claimed_pct": 57.826693031147016,
+    "mean_actual": -14.634974431957422,
+    "mean_expected": -0.6522221626191087,
+    "in_band_pct": 31.914893617021278
+   }
+  },
+  "3": {
+   "market_mean": -8.900075839207863,
+   "market_up_pct": 12.0,
+   "n_mkt": 175,
+   "up_strict": {
+    "n": 1,
+    "n_live": 1,
+    "hit_pct": 100.0,
+    "claimed_pct": 53.08441558441559,
+    "mean_actual": 1.3385116859699009,
+    "mean_expected": -0.23460547293653322,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 4,
+    "n_live": 4,
+    "hit_pct": 50.0,
+    "claimed_pct": 38.968404961052016,
+    "mean_actual": -0.7066851993684564,
+    "mean_expected": -0.7033320612199051,
+    "in_band_pct": 50.0
+   },
+   "down_strict": {
+    "n": 66,
+    "n_live": 65,
+    "hit_pct": 95.38461538461539,
+    "claimed_pct": 58.35683236759839,
+    "mean_actual": -11.64301504071956,
+    "mean_expected": -1.1018280418686386,
+    "in_band_pct": 53.84615384615385
+   },
+   "down_any": {
+    "n": 78,
+    "n_live": 77,
+    "hit_pct": 96.1038961038961,
+    "claimed_pct": 56.79814569982924,
+    "mean_actual": -11.656460274531828,
+    "mean_expected": -1.0505852276857661,
+    "in_band_pct": 53.246753246753244
+   }
+  },
+  "4": {
+   "market_mean": -4.885963946602446,
+   "market_up_pct": 17.647058823529413,
+   "n_mkt": 170,
+   "up_strict": {
+    "n": 2,
+    "n_live": 2,
+    "hit_pct": 100.0,
+    "claimed_pct": 52.98636698599853,
+    "mean_actual": 2.8180385188128265,
+    "mean_expected": 0.059838842115167434,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 5,
+    "n_live": 5,
+    "hit_pct": 40.0,
+    "claimed_pct": 41.30512196731532,
+    "mean_actual": -3.8097657841929045,
+    "mean_expected": -0.9844069213395978,
+    "in_band_pct": 60.0
+   },
+   "down_strict": {
+    "n": 66,
+    "n_live": 66,
+    "hit_pct": 89.39393939393939,
+    "claimed_pct": 58.371818754019806,
+    "mean_actual": -5.5053115636232945,
+    "mean_expected": -1.3127372146938567,
+    "in_band_pct": 96.96969696969697
+   },
+   "down_any": {
+    "n": 78,
+    "n_live": 78,
+    "hit_pct": 88.46153846153847,
+    "claimed_pct": 56.40230337923767,
+    "mean_actual": -5.327816424432488,
+    "mean_expected": -1.252634347970367,
+    "in_band_pct": 96.15384615384616
+   }
+  },
+  "5": {
+   "market_mean": -3.2394178487400245,
+   "market_up_pct": 26.19047619047619,
+   "n_mkt": 168,
+   "up_strict": {
+    "n": 6,
+    "n_live": 6,
+    "hit_pct": 33.333333333333336,
+    "claimed_pct": 53.87473616050559,
+    "mean_actual": -2.7830469053522227,
+    "mean_expected": -0.383164404026648,
+    "in_band_pct": 83.33333333333333
+   },
+   "up_any": {
+    "n": 28,
+    "n_live": 28,
+    "hit_pct": 21.428571428571427,
+    "claimed_pct": 40.902773680744225,
+    "mean_actual": -3.401820646826907,
+    "mean_expected": -0.823181971372876,
+    "in_band_pct": 92.85714285714286
+   },
+   "down_strict": {
+    "n": 14,
+    "n_live": 14,
+    "hit_pct": 85.71428571428571,
+    "claimed_pct": 58.97084018397403,
+    "mean_actual": -4.670986889167423,
+    "mean_expected": 0.1135897580005515,
+    "in_band_pct": 92.85714285714286
+   },
+   "down_any": {
+    "n": 17,
+    "n_live": 17,
+    "hit_pct": 70.58823529411765,
+    "claimed_pct": 56.45947123653896,
+    "mean_actual": -3.717296113893245,
+    "mean_expected": 0.06224874533322381,
+    "in_band_pct": 94.11764705882354
+   }
+  },
+  "6": {
+   "market_mean": 5.968810415842253,
+   "market_up_pct": 69.27710843373494,
+   "n_mkt": 166,
+   "up_strict": {
+    "n": 8,
+    "n_live": 8,
+    "hit_pct": 100.0,
+    "claimed_pct": 55.03044209483719,
+    "mean_actual": 8.466165590447645,
+    "mean_expected": -1.3118040349614697,
+    "in_band_pct": 75.0
+   },
+   "up_any": {
+    "n": 46,
+    "n_live": 46,
+    "hit_pct": 82.6086956521739,
+    "claimed_pct": 39.04403241735093,
+    "mean_actual": 5.747722982268064,
+    "mean_expected": -1.2685526396733366,
+    "in_band_pct": 91.30434782608695
+   },
+   "down_strict": {
+    "n": 8,
+    "n_live": 8,
+    "hit_pct": 50.0,
+    "claimed_pct": 57.39251290263009,
+    "mean_actual": 0.7589948554030919,
+    "mean_expected": 1.3626177216310558,
+    "in_band_pct": 100.0
+   },
+   "down_any": {
+    "n": 9,
+    "n_live": 9,
+    "hit_pct": 55.55555555555556,
+    "claimed_pct": 56.257502508431045,
+    "mean_actual": 0.617792495490657,
+    "mean_expected": 1.2279833057615894,
+    "in_band_pct": 100.0
+   }
+  },
+  "7": {
+   "market_mean": 11.086487876701787,
+   "market_up_pct": 74.69135802469135,
+   "n_mkt": 162,
+   "up_strict": {
+    "n": 6,
+    "n_live": 6,
+    "hit_pct": 66.66666666666667,
+    "claimed_pct": 56.7692529569415,
+    "mean_actual": 6.3749760895912555,
+    "mean_expected": -0.3407674691943585,
+    "in_band_pct": 83.33333333333333
+   },
+   "up_any": {
+    "n": 38,
+    "n_live": 38,
+    "hit_pct": 86.84210526315789,
+    "claimed_pct": 38.9400729452109,
+    "mean_actual": 12.893969367936656,
+    "mean_expected": -0.6665548439381556,
+    "in_band_pct": 78.94736842105263
+   },
+   "down_strict": {
+    "n": 5,
+    "n_live": 5,
+    "hit_pct": 20.0,
+    "claimed_pct": 56.81739726232183,
+    "mean_actual": 3.878308218632005,
+    "mean_expected": -0.8040226477375589,
+    "in_band_pct": 100.0
+   },
+   "down_any": {
+    "n": 6,
+    "n_live": 6,
+    "hit_pct": 16.666666666666668,
+    "claimed_pct": 55.571515262461176,
+    "mean_actual": 7.555050802258809,
+    "mean_expected": -0.7854928782011309,
+    "in_band_pct": 83.33333333333333
+   }
+  },
+  "8": {
+   "market_mean": 6.451723942834345,
+   "market_up_pct": 65.40880503144655,
+   "n_mkt": 159,
+   "up_strict": {
+    "n": 5,
+    "n_live": 5,
+    "hit_pct": 40.0,
+    "claimed_pct": 60.822856488838845,
+    "mean_actual": 2.353450731044182,
+    "mean_expected": 0.20923841854745717,
+    "in_band_pct": 80.0
+   },
+   "up_any": {
+    "n": 32,
+    "n_live": 32,
+    "hit_pct": 65.625,
+    "claimed_pct": 39.27846837351303,
+    "mean_actual": 9.554486442471697,
+    "mean_expected": -0.09071225814894779,
+    "in_band_pct": 81.25
+   },
+   "down_strict": {
+    "n": 7,
+    "n_live": 7,
+    "hit_pct": 28.571428571428573,
+    "claimed_pct": 57.47429396834109,
+    "mean_actual": 3.8406474095968473,
+    "mean_expected": -0.0013328792302932538,
+    "in_band_pct": 85.71428571428571
+   },
+   "down_any": {
+    "n": 7,
+    "n_live": 7,
+    "hit_pct": 28.571428571428573,
+    "claimed_pct": 57.47429396834109,
+    "mean_actual": 3.8406474095968473,
+    "mean_expected": -0.0013328792302932538,
+    "in_band_pct": 85.71428571428571
+   }
+  },
+  "9": {
+   "market_mean": 11.85447529057022,
+   "market_up_pct": 70.12987012987013,
+   "n_mkt": 154,
+   "up_strict": {
+    "n": 5,
+    "n_live": 5,
+    "hit_pct": 80.0,
+    "claimed_pct": 59.514222033382225,
+    "mean_actual": 5.105292176362173,
+    "mean_expected": 0.3387130294478857,
+    "in_band_pct": 60.0
+   },
+   "up_any": {
+    "n": 15,
+    "n_live": 15,
+    "hit_pct": 66.66666666666667,
+    "claimed_pct": 42.02001452544523,
+    "mean_actual": 2.650946964281242,
+    "mean_expected": -0.4009789284632773,
+    "in_band_pct": 40.0
+   },
+   "down_strict": {
+    "n": 35,
+    "n_live": 34,
+    "hit_pct": 11.764705882352942,
+    "claimed_pct": 58.69919352385877,
+    "mean_actual": 21.783289720091556,
+    "mean_expected": 0.10811995740225419,
+    "in_band_pct": 29.41176470588235
+   },
+   "down_any": {
+    "n": 37,
+    "n_live": 36,
+    "hit_pct": 11.11111111111111,
+    "claimed_pct": 58.140767181009316,
+    "mean_actual": 21.7558227025769,
+    "mean_expected": 0.14289494442882547,
+    "in_band_pct": 27.77777777777778
+   }
+  },
+  "10": {
+   "market_mean": -1.3608312769141286,
+   "market_up_pct": 36.0,
+   "n_mkt": 150,
+   "up_any": {
+    "n": 9,
+    "n_live": 9,
+    "hit_pct": 11.11111111111111,
+    "claimed_pct": 38.91389160223691,
+    "mean_actual": -3.2179436233978946,
+    "mean_expected": -0.3631999198837943,
+    "in_band_pct": 88.88888888888889
+   },
+   "down_strict": {
+    "n": 43,
+    "n_live": 43,
+    "hit_pct": 48.83720930232558,
+    "claimed_pct": 58.07764400135637,
+    "mean_actual": 0.5330800574801272,
+    "mean_expected": -0.36859161750800756,
+    "in_band_pct": 93.02325581395348
+   },
+   "down_any": {
+    "n": 47,
+    "n_live": 47,
+    "hit_pct": 51.06382978723404,
+    "claimed_pct": 56.992391409489734,
+    "mean_actual": 0.3902167382757597,
+    "mean_expected": -0.36038831148106093,
+    "in_band_pct": 93.61702127659575
+   }
+  },
+  "11": {
+   "market_mean": 0.38474950088220605,
+   "market_up_pct": 41.98473282442748,
+   "n_mkt": 131,
+   "up_any": {
+    "n": 9,
+    "n_live": 9,
+    "hit_pct": 33.333333333333336,
+    "claimed_pct": 40.48228102523769,
+    "mean_actual": -2.860635657650447,
+    "mean_expected": -0.06931950652210059,
+    "in_band_pct": 100.0
+   },
+   "down_strict": {
+    "n": 33,
+    "n_live": 32,
+    "hit_pct": 65.625,
+    "claimed_pct": 57.770724785333435,
+    "mean_actual": -1.9593746777349816,
+    "mean_expected": -0.606120486688206,
+    "in_band_pct": 96.875
+   },
+   "down_any": {
+    "n": 36,
+    "n_live": 35,
+    "hit_pct": 62.857142857142854,
+    "claimed_pct": 56.90770287009498,
+    "mean_actual": -1.7452905280427606,
+    "mean_expected": -0.5589351950605491,
+    "in_band_pct": 97.14285714285714
+   }
+  },
+  "12": {
+   "market_mean": 2.0115093544781746,
+   "market_up_pct": 60.14492753623188,
+   "n_mkt": 138,
+   "up_any": {
+    "n": 5,
+    "n_live": 5,
+    "hit_pct": 80.0,
+    "claimed_pct": 35.12044478866287,
+    "mean_actual": 5.266803950037657,
+    "mean_expected": 0.2579981262317754,
+    "in_band_pct": 100.0
+   },
+   "down_strict": {
+    "n": 33,
+    "n_live": 32,
+    "hit_pct": 15.625,
+    "claimed_pct": 56.9068419587282,
+    "mean_actual": 3.973452310484603,
+    "mean_expected": 0.1507504396505408,
+    "in_band_pct": 90.625
+   },
+   "down_any": {
+    "n": 40,
+    "n_live": 39,
+    "hit_pct": 12.820512820512821,
+    "claimed_pct": 54.7248790380393,
+    "mean_actual": 4.099661986335661,
+    "mean_expected": 0.1749551235331572,
+    "in_band_pct": 92.3076923076923
+   }
+  },
+  "13": {
+   "market_mean": -3.116744484018576,
+   "market_up_pct": 37.3134328358209,
+   "n_mkt": 134,
+   "up_any": {
+    "n": 3,
+    "n_live": 3,
+    "hit_pct": 0.0,
+    "claimed_pct": 36.9448050867206,
+    "mean_actual": -4.807138711022189,
+    "mean_expected": -0.9778127401978143,
+    "in_band_pct": 100.0
+   },
+   "down_strict": {
+    "n": 38,
+    "n_live": 38,
+    "hit_pct": 63.1578947368421,
+    "claimed_pct": 58.59838100219851,
+    "mean_actual": -2.5526537815455077,
+    "mean_expected": -0.12664680708082773,
+    "in_band_pct": 94.73684210526316
+   },
+   "down_any": {
+    "n": 48,
+    "n_live": 48,
+    "hit_pct": 68.75,
+    "claimed_pct": 55.90617191986055,
+    "mean_actual": -2.843344111184955,
+    "mean_expected": -0.09027589066216053,
+    "in_band_pct": 91.66666666666667
+   }
+  },
+  "14": {
+   "market_mean": -9.0862482308352,
+   "market_up_pct": 15.555555555555555,
+   "n_mkt": 135,
+   "up_strict": {
+    "n": 2,
+    "n_live": 2,
+    "hit_pct": 0.0,
+    "claimed_pct": 61.775097465886944,
+    "mean_actual": -10.77524971544318,
+    "mean_expected": -0.2727064816518854,
+    "in_band_pct": 0.0
+   },
+   "up_any": {
+    "n": 12,
+    "n_live": 12,
+    "hit_pct": 16.666666666666668,
+    "claimed_pct": 37.19455806345244,
+    "mean_actual": -9.977377999558133,
+    "mean_expected": -0.5714466699974293,
+    "in_band_pct": 16.666666666666668
+   },
+   "down_strict": {
+    "n": 41,
+    "n_live": 41,
+    "hit_pct": 90.2439024390244,
+    "claimed_pct": 57.544434021232114,
+    "mean_actual": -12.685956649662593,
+    "mean_expected": -0.4101570868070368,
+    "in_band_pct": 31.70731707317073
+   },
+   "down_any": {
+    "n": 53,
+    "n_live": 53,
+    "hit_pct": 90.56603773584905,
+    "claimed_pct": 54.34254343916549,
+    "mean_actual": -12.532439385917293,
+    "mean_expected": -0.3850995728441929,
+    "in_band_pct": 33.9622641509434
+   }
+  },
+  "15": {
+   "market_mean": 0.5561719369014032,
+   "market_up_pct": 41.46341463414634,
+   "n_mkt": 123,
+   "up_strict": {
+    "n": 6,
+    "n_live": 6,
+    "hit_pct": 50.0,
+    "claimed_pct": 60.9277410840012,
+    "mean_actual": -2.479872013060978,
+    "mean_expected": -0.0690250546904192,
+    "in_band_pct": 83.33333333333333
+   },
+   "up_any": {
+    "n": 26,
+    "n_live": 26,
+    "hit_pct": 34.61538461538461,
+    "claimed_pct": 41.65388105536042,
+    "mean_actual": -0.1876540628572903,
+    "mean_expected": -0.06986040258616377,
+    "in_band_pct": 88.46153846153847
+   },
+   "down_strict": {
+    "n": 11,
+    "n_live": 11,
+    "hit_pct": 54.54545454545455,
+    "claimed_pct": 58.98854725556268,
+    "mean_actual": 2.360718184545161,
+    "mean_expected": -0.5378205534084767,
+    "in_band_pct": 81.81818181818181
+   },
+   "down_any": {
+    "n": 13,
+    "n_live": 13,
+    "hit_pct": 61.53846153846154,
+    "claimed_pct": 55.56963868846984,
+    "mean_actual": 0.8237965461112122,
+    "mean_expected": -0.3412612670657528,
+    "in_band_pct": 76.92307692307692
+   }
+  },
+  "16": {
+   "market_mean": 7.947993158997505,
+   "market_up_pct": 77.11864406779661,
+   "n_mkt": 118,
+   "up_strict": {
+    "n": 2,
+    "n_live": 2,
+    "hit_pct": 100.0,
+    "claimed_pct": 60.36255411255412,
+    "mean_actual": 7.54456946885097,
+    "mean_expected": 0.24038688368940297,
+    "in_band_pct": 50.0
+   },
+   "up_any": {
+    "n": 18,
+    "n_live": 18,
+    "hit_pct": 94.44444444444444,
+    "claimed_pct": 36.38456751292171,
+    "mean_actual": 8.180755710810626,
+    "mean_expected": 0.11299659680698323,
+    "in_band_pct": 72.22222222222223
+   },
+   "down_strict": {
+    "n": 12,
+    "n_live": 12,
+    "hit_pct": 16.666666666666668,
+    "claimed_pct": 58.8074987127935,
+    "mean_actual": 7.63199429161471,
+    "mean_expected": -0.2828829819068605,
+    "in_band_pct": 83.33333333333333
+   },
+   "down_any": {
+    "n": 14,
+    "n_live": 14,
+    "hit_pct": 14.285714285714286,
+    "claimed_pct": 55.10120619481679,
+    "mean_actual": 6.823821678517223,
+    "mean_expected": -0.19435391905274452,
+    "in_band_pct": 85.71428571428571
+   }
+  },
+  "17": {
+   "market_mean": 2.2190688284101143,
+   "market_up_pct": 49.473684210526315,
+   "n_mkt": 95,
+   "up_strict": {
+    "n": 3,
+    "n_live": 3,
+    "hit_pct": 33.333333333333336,
+    "claimed_pct": 54.355921855921856,
+    "mean_actual": -0.6099904749840716,
+    "mean_expected": 0.45577938613519847,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 15,
+    "n_live": 15,
+    "hit_pct": 33.333333333333336,
+    "claimed_pct": 36.939474882384616,
+    "mean_actual": 1.3514760500311938,
+    "mean_expected": -0.33016923591094205,
+    "in_band_pct": 93.33333333333333
+   },
+   "down_strict": {
+    "n": 12,
+    "n_live": 12,
+    "hit_pct": 33.333333333333336,
+    "claimed_pct": 61.29798949743973,
+    "mean_actual": 2.461730947594838,
+    "mean_expected": -0.3512240965795194,
+    "in_band_pct": 91.66666666666667
+   },
+   "down_any": {
+    "n": 13,
+    "n_live": 13,
+    "hit_pct": 38.46153846153846,
+    "claimed_pct": 60.20486558538873,
+    "mean_actual": 2.2304498589045485,
+    "mean_expected": -0.2948536284015087,
+    "in_band_pct": 92.3076923076923
+   }
+  },
+  "18": {
+   "market_mean": -1.4183754429842033,
+   "market_up_pct": 45.05494505494506,
+   "n_mkt": 91,
+   "up_strict": {
+    "n": 1,
+    "n_live": 1,
+    "hit_pct": 0.0,
+    "claimed_pct": 55.392156862745104,
+    "mean_actual": -0.3249313858481262,
+    "mean_expected": -0.38164561092380866,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 5,
+    "n_live": 5,
+    "hit_pct": 80.0,
+    "claimed_pct": 36.61638479843348,
+    "mean_actual": 6.244646710906685,
+    "mean_expected": -1.9100692460419788,
+    "in_band_pct": 100.0
+   },
+   "down_strict": {
+    "n": 32,
+    "n_live": 31,
+    "hit_pct": 54.83870967741935,
+    "claimed_pct": 58.99461860000948,
+    "mean_actual": -0.7252141405626084,
+    "mean_expected": -0.8690610883097413,
+    "in_band_pct": 100.0
+   },
+   "down_any": {
+    "n": 36,
+    "n_live": 35,
+    "hit_pct": 54.285714285714285,
+    "claimed_pct": 57.560550830993314,
+    "mean_actual": -0.5506615611147295,
+    "mean_expected": -0.9115589018159777,
+    "in_band_pct": 100.0
+   }
+  },
+  "19": {
+   "market_mean": -2.2386199595504053,
+   "market_up_pct": 34.95145631067961,
+   "n_mkt": 103,
+   "up_strict": {
+    "n": 1,
+    "n_live": 1,
+    "hit_pct": 100.0,
+    "claimed_pct": 52.77777777777778,
+    "mean_actual": 6.459784673844204,
+    "mean_expected": -0.21722198542426518,
+    "in_band_pct": 0.0
+   },
+   "up_any": {
+    "n": 4,
+    "n_live": 4,
+    "hit_pct": 50.0,
+    "claimed_pct": 31.589922132374962,
+    "mean_actual": -1.3606719774852893,
+    "mean_expected": -1.6020611226064685,
+    "in_band_pct": 75.0
+   },
+   "down_strict": {
+    "n": 21,
+    "n_live": 21,
+    "hit_pct": 61.904761904761905,
+    "claimed_pct": 60.474137268592784,
+    "mean_actual": -1.7709076997712518,
+    "mean_expected": -0.31734681221541644,
+    "in_band_pct": 100.0
+   },
+   "down_any": {
+    "n": 24,
+    "n_live": 24,
+    "hit_pct": 62.5,
+    "claimed_pct": 57.92495234037048,
+    "mean_actual": -2.074150829046644,
+    "mean_expected": -0.3326919862002874,
+    "in_band_pct": 95.83333333333333
+   }
+  },
+  "20": {
+   "market_mean": -1.0913758726194702,
+   "market_up_pct": 40.625,
+   "n_mkt": 96,
+   "up_strict": {
+    "n": 2,
+    "n_live": 2,
+    "hit_pct": 0.0,
+    "claimed_pct": 67.89650949173301,
+    "mean_actual": -2.84892094369098,
+    "mean_expected": 0.3778483485592121,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 3,
+    "n_live": 3,
+    "hit_pct": 0.0,
+    "claimed_pct": 59.946879343695024,
+    "mean_actual": -8.028877827025742,
+    "mean_expected": 0.10703092119868825,
+    "in_band_pct": 66.66666666666667
+   },
+   "down_strict": {
+    "n": 23,
+    "n_live": 23,
+    "hit_pct": 56.52173913043478,
+    "claimed_pct": 58.03906299437782,
+    "mean_actual": -2.27868402654957,
+    "mean_expected": -0.4945074334116757,
+    "in_band_pct": 95.65217391304348
+   },
+   "down_any": {
+    "n": 28,
+    "n_live": 27,
+    "hit_pct": 59.25925925925926,
+    "claimed_pct": 55.55869129226884,
+    "mean_actual": -1.7914475694167555,
+    "mean_expected": -0.46032768806081725,
+    "in_band_pct": 92.5925925925926
+   }
+  },
+  "21": {
+   "market_mean": -7.655795839270158,
+   "market_up_pct": 19.587628865979383,
+   "n_mkt": 97,
+   "up_strict": {
+    "n": 1,
+    "n_live": 1,
+    "hit_pct": 100.0,
+    "claimed_pct": 69.921875,
+    "mean_actual": 2.051026509866438,
+    "mean_expected": 0.5267466576472035,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 5,
+    "n_live": 4,
+    "hit_pct": 50.0,
+    "claimed_pct": 40.23102074367126,
+    "mean_actual": -5.067634635292045,
+    "mean_expected": -0.4705901551377262,
+    "in_band_pct": 75.0
+   },
+   "down_strict": {
+    "n": 24,
+    "n_live": 24,
+    "hit_pct": 83.33333333333333,
+    "claimed_pct": 59.660211154802134,
+    "mean_actual": -5.169011998355398,
+    "mean_expected": -0.75068139129746,
+    "in_band_pct": 87.5
+   },
+   "down_any": {
+    "n": 27,
+    "n_live": 27,
+    "hit_pct": 85.18518518518519,
+    "claimed_pct": 57.91943344613278,
+    "mean_actual": -5.974846712306238,
+    "mean_expected": -0.6239959029561274,
+    "in_band_pct": 85.18518518518519
+   }
+  },
+  "22": {
+   "market_mean": -6.687882170134969,
+   "market_up_pct": 20.833333333333332,
+   "n_mkt": 96,
+   "up_strict": {
+    "n": 1,
+    "n_live": 1,
+    "hit_pct": 100.0,
+    "claimed_pct": 71.36752136752136,
+    "mean_actual": 3.096853408807143,
+    "mean_expected": 0.8097905247455683,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 4,
+    "n_live": 4,
+    "hit_pct": 50.0,
+    "claimed_pct": 39.94846880022848,
+    "mean_actual": 28.30302230833856,
+    "mean_expected": -0.1137048276920044,
+    "in_band_pct": 50.0
+   },
+   "down_strict": {
+    "n": 33,
+    "n_live": 33,
+    "hit_pct": 93.93939393939394,
+    "claimed_pct": 58.94678523901846,
+    "mean_actual": -11.026067327384037,
+    "mean_expected": 0.3705182798204037,
+    "in_band_pct": 66.66666666666667
+   },
+   "down_any": {
+    "n": 46,
+    "n_live": 46,
+    "hit_pct": 93.47826086956522,
+    "claimed_pct": 55.29728686693689,
+    "mean_actual": -10.26640606055334,
+    "mean_expected": 0.3725756240400574,
+    "in_band_pct": 69.56521739130434
+   }
+  },
+  "23": {
+   "market_mean": 12.94914849166354,
+   "market_up_pct": 30.76923076923077,
+   "n_mkt": 91,
+   "up_strict": {
+    "n": 8,
+    "n_live": 7,
+    "hit_pct": 0.0,
+    "claimed_pct": 61.60923805903316,
+    "mean_actual": -8.752957848094194,
+    "mean_expected": 0.2445132137378181,
+    "in_band_pct": 85.71428571428571
+   },
+   "up_any": {
+    "n": 23,
+    "n_live": 22,
+    "hit_pct": 0.0,
+    "claimed_pct": 39.76479130809919,
+    "mean_actual": -11.395234636162911,
+    "mean_expected": -0.7456152927650985,
+    "in_band_pct": 86.36363636363636
+   },
+   "down_strict": {
+    "n": 15,
+    "n_live": 15,
+    "hit_pct": 53.333333333333336,
+    "claimed_pct": 58.684349293769436,
+    "mean_actual": 107.30224248791662,
+    "mean_expected": -0.038208375174872224,
+    "in_band_pct": 80.0
+   },
+   "down_any": {
+    "n": 18,
+    "n_live": 18,
+    "hit_pct": 55.55555555555556,
+    "claimed_pct": 55.84574854109866,
+    "mean_actual": 89.03350092797817,
+    "mean_expected": 0.02049934704967023,
+    "in_band_pct": 77.77777777777777
+   }
+  },
+  "24": {
+   "market_mean": 5.956189405839715,
+   "market_up_pct": 70.0,
+   "n_mkt": 90,
+   "up_strict": {
+    "n": 2,
+    "n_live": 2,
+    "hit_pct": 100.0,
+    "claimed_pct": 64.28571428571428,
+    "mean_actual": 3.7834827174496932,
+    "mean_expected": 0.43615863951909084,
+    "in_band_pct": 100.0
+   },
+   "up_any": {
+    "n": 3,
+    "n_live": 3,
+    "hit_pct": 100.0,
+    "claimed_pct": 52.02380952380952,
+    "mean_actual": 4.511765579396017,
+    "mean_expected": -0.10233747724999927,
+    "in_band_pct": 100.0
+   },
+   "down_strict": {
+    "n": 40,
+    "n_live": 40,
+    "hit_pct": 12.5,
+    "claimed_pct": 59.99371107983512,
+    "mean_actual": 10.365257144377727,
+    "mean_expected": 0.3761431687294958,
+    "in_band_pct": 75.0
+   },
+   "down_any": {
+    "n": 43,
+    "n_live": 43,
+    "hit_pct": 13.953488372093023,
+    "claimed_pct": 59.02728347168539,
+    "mean_actual": 9.618468670448696,
+    "mean_expected": 0.3222164925885356,
+    "in_band_pct": 76.74418604651163
+   }
+  }
+ },
+ "pooled": {
+  "up_strict": {
+   "n": 63,
+   "n_live": 62,
+   "hit_pct": 54.83870967741935,
+   "claimed_pct": 58.654244259909056,
+   "mean_actual": 0.9391212489823954,
+   "mean_expected": -0.11801310901812012,
+   "in_band_pct": 79.03225806451613,
+   "top10": {
+    "n": 63,
+    "n_live": 62,
+    "hit_pct": 54.83870967741935,
+    "claimed_pct": 58.654244259909056,
+    "mean_actual": 0.9391212489823954,
+    "mean_expected": -0.11801310901812012,
+    "in_band_pct": 79.03225806451613
+   },
+   "mean_excess_vs_market": -2.975506234392286
+  },
+  "up_any": {
+   "n": 314,
+   "n_live": 312,
+   "hit_pct": 53.205128205128204,
+   "claimed_pct": 39.56402472297559,
+   "mean_actual": 2.6600146374670244,
+   "mean_expected": -0.5639862751872897,
+   "in_band_pct": 80.44871794871794,
+   "top10": {
+    "n": 161,
+    "n_live": 160,
+    "hit_pct": 44.375,
+    "claimed_pct": 42.32479956525962,
+    "mean_actual": 2.446724151251687,
+    "mean_expected": -0.6385045023947443,
+    "in_band_pct": 71.875
+   },
+   "mean_excess_vs_market": -1.1829067779790945
+  },
+  "down_strict": {
+   "n": 686,
+   "n_live": 681,
+   "hit_pct": 61.38032305433187,
+   "claimed_pct": 58.562411232262804,
+   "mean_actual": 0.017105181515156852,
+   "mean_expected": -0.4549122578067676,
+   "in_band_pct": 76.3582966226138,
+   "top10": {
+    "n": 230,
+    "n_live": 229,
+    "hit_pct": 55.45851528384279,
+    "claimed_pct": 60.10120172167529,
+    "mean_actual": 6.1106347021696115,
+    "mean_expected": -0.8105105963108327,
+    "in_band_pct": 85.58951965065502
+   },
+   "mean_excess_vs_market": 2.1111419085397256
+  },
+  "down_any": {
+   "n": 797,
+   "n_live": 791,
+   "hit_pct": 62.70543615676359,
+   "claimed_pct": 56.679656709252754,
+   "mean_actual": -0.5053244568292505,
+   "mean_expected": -0.41951608311460264,
+   "in_band_pct": 75.85335018963337,
+   "top10": {
+    "n": 232,
+    "n_live": 231,
+    "hit_pct": 55.41125541125541,
+    "claimed_pct": 59.59806712592371,
+    "mean_actual": 6.541474952670905,
+    "mean_expected": -0.8289513737402191,
+    "in_band_pct": 85.71428571428571
+   },
+   "mean_excess_vs_market": 1.7240445528273822
+  }
+ }
+}

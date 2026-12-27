@@ -29,6 +29,16 @@ Other details:
 - Screens and portfolios use RSI and price-action filters.
 - Portfolio positions respect each market's step size and minimum order size.
 - Results are cached in memory (5–10 minutes) and cleared on restart.
+- Other endpoints: `/api/v1/symbols`, `/api/v1/daily-strategy`, `/api/v1/news-sources`.
+
+### API documentation
+
+The HTTP API is described in OpenAPI 3.1 and documented with [Scalar](https://scalar.com):
+
+- <http://127.0.0.1:5000/docs> — interactive API reference (also linked from the «مستندات API» button in the UI tab bar)
+- <http://127.0.0.1:5000/openapi.json> — the raw OpenAPI spec
+
+The spec is written by hand in `src/wallex_bot/openapi.py`, so keep it in sync when adding or changing endpoints or parameters. The Scalar page loads its script from the jsDelivr CDN, so the browser needs internet access to open `/docs`; no extra Python dependency is required.
 
 ### Project layout
 
@@ -36,7 +46,8 @@ The code is a `src`-layout package. All modules below live in `src/wallex_bot/` 
 
 | File | Role |
 |---|---|
-| `src/wallex_bot/app.py` | Flask server and all `/api/v1/*` endpoints |
+| `src/wallex_bot/app.py` | Flask server and all `/api/v1/*` endpoints, plus `/docs` and `/openapi.json` |
+| `openapi.py` | OpenAPI 3.1 spec rendered by Scalar |
 | `wallex_client.py` | Wallex public API client (markets and candles) |
 | `signal_engine.py`, `ichimoku.py` | Ichimoku calculation and outlook |
 | `candle_patterns.py`, `trendlines.py`, `price_action.py` | Pattern, trendline and price-action detection |
@@ -46,8 +57,8 @@ The code is a `src`-layout package. All modules below live in `src/wallex_bot/` 
 | `portfolio.py` | Budget-to-portfolio builder |
 | `backtest.py`, `daily_strategy.py` | Backtesting and daily strategy |
 | `templates/index.html`, `static/` | Front end and fonts |
-| `scripts/` | Command-line tools: `check.py`, `pattern_backtest.py` and research experiments (outputs go to the git-ignored `results/`) |
-| `tests/` | Pytest test suite (`pytest.ini` sets the import path) |
+| `scripts/` | Command-line tools: `check.py`, `pattern_backtest.py`, `update_test_badge.py` (refreshes the test badge in this README) and research experiments (outputs go to the git-ignored `results/`) |
+| `tests/` | Pytest test suite (pytest config lives in `pyproject.toml`) |
 
 ### Getting started
 
@@ -58,12 +69,23 @@ pip install -e .[dev]
 wallex-bot            # or: python -m wallex_bot
 ```
 
-Then open <http://127.0.0.1:5000>. The server listens on localhost only.
+Then open <http://127.0.0.1:5000>. The server listens on localhost only. API documentation is at <http://127.0.0.1:5000/docs>.
 
 ### Tests
 
 ```bash
 pytest
+```
+
+<!-- TEST_STATUS:START -->
+![tests](https://img.shields.io/badge/tests-182%20passed-brightgreen)
+Last run: 2026-12-27 — 182 passed
+<!-- TEST_STATUS:END -->
+
+To refresh the status above after a run:
+
+```bash
+python scripts/update_test_badge.py
 ```
 
 ### Notes
@@ -101,6 +123,16 @@ pytest
 - غربال‌ها و سبد خرید از فیلتر RSI و پرایس اکشن استفاده می‌کنند.
 - حجم هر پوزیشن در سبد خرید با گام قیمت و حداقل سفارش هر بازار سازگار می‌شود.
 - نتایج ۵ تا ۱۰ دقیقه در حافظه کش می‌شوند و با ری‌استارت سرور پاک می‌شوند.
+- endpointهای دیگر: `/api/v1/symbols`، `/api/v1/daily-strategy`، `/api/v1/news-sources`.
+
+### مستندات API
+
+API این برنامه با OpenAPI 3.1 توصیف شده و با [Scalar](https://scalar.com) نمایش داده می‌شود:
+
+- <http://127.0.0.1:5000/docs> — مستندات تعاملی API (از دکمه‌ی «مستندات API» در نوار تب‌های رابط کاربری هم باز می‌شود)
+- <http://127.0.0.1:5000/openapi.json> — خود فایل OpenAPI
+
+این مشخصات به‌صورت دستی در `src/wallex_bot/openapi.py` نوشته شده، پس هنگام اضافه یا تغییر دادن endpointها یا پارامترها آن را هم به‌روز کنید. صفحه‌ی Scalar اسکریپتش را از CDN جی‌اس‌دلیور بارگذاری می‌کند، بنابراین برای باز کردن `/docs` مرورگر به اینترنت نیاز دارد؛ هیچ وابستگی پایتونی اضافه‌ای لازم نیست.
 
 ### ساختار پروژه
 
@@ -108,7 +140,8 @@ pytest
 
 | فایل | نقش |
 |---|---|
-| `src/wallex_bot/app.py` | سرور Flask و همه‌ی endpointهای `/api/v1/*` |
+| `src/wallex_bot/app.py` | سرور Flask و همه‌ی endpointهای `/api/v1/*` به‌همراه `/docs` و `/openapi.json` |
+| `openapi.py` | مشخصات OpenAPI 3.1 که با Scalar نمایش داده می‌شود |
 | `wallex_client.py` | کلاینت API عمومی والکس (بازارها و کندل‌ها) |
 | `signal_engine.py`، `ichimoku.py` | محاسبه‌ی ایچیموکو و دید بازار |
 | `candle_patterns.py`، `trendlines.py`، `price_action.py` | تشخیص الگوی کندلی، خط روند و پرایس اکشن |
@@ -118,8 +151,8 @@ pytest
 | `portfolio.py` | ساخت سبد خرید از روی بودجه |
 | `backtest.py`، `daily_strategy.py` | بک‌تست و استراتژی روزانه |
 | `templates/index.html`، `static/` | فرانت‌اند و فونت‌ها |
-| `scripts/` | ابزارهای خط فرمان: `check.py`، `pattern_backtest.py` و آزمایش‌های پژوهشی (خروجی‌ها در پوشه‌ی `results/` که در git نادیده گرفته می‌شود) |
-| `tests/` | تست‌های pytest (مسیر import در `pytest.ini` تنظیم شده) |
+| `scripts/` | ابزارهای خط فرمان: `check.py`، `pattern_backtest.py`، `update_test_badge.py` (نشان تست در همین README را به‌روز می‌کند) و آزمایش‌های پژوهشی (خروجی‌ها در پوشه‌ی `results/` که در git نادیده گرفته می‌شود) |
+| `tests/` | تست‌های pytest (تنظیمات pytest در `pyproject.toml` است) |
 
 ### شروع کار
 
@@ -130,12 +163,23 @@ pip install -e .[dev]
 wallex-bot            # یا: python -m wallex_bot
 ```
 
-سپس آدرس <http://127.0.0.1:5000> را باز کنید. سرور فقط روی localhost گوش می‌دهد.
+سپس آدرس <http://127.0.0.1:5000> را باز کنید. سرور فقط روی localhost گوش می‌دهد. مستندات API در <http://127.0.0.1:5000/docs> در دسترس است.
 
 ### تست
 
 ```bash
 pytest
+```
+
+<!-- TEST_STATUS:START -->
+![tests](https://img.shields.io/badge/tests-182%20passed-brightgreen)
+Last run: 2026-12-27 — 182 passed
+<!-- TEST_STATUS:END -->
+
+برای به‌روز کردن وضعیت بالا بعد از هر اجرا:
+
+```bash
+python scripts/update_test_badge.py
 ```
 
 ### نکات

@@ -20,8 +20,8 @@ input, select, button, textarea { font-family:inherit; }
 :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 main { max-width:1180px; margin:0 auto; padding:var(--content-offset) 16px 32px; }
 
-.top { position:fixed; top:0; left:50%; transform:translateX(-50%); z-index:40;
-  width:min(1180px, 100%); height:var(--header-height); padding:16px;
+.top { position:fixed; top:0; inset-inline:0; z-index:40;
+  width:auto; height:var(--header-height); padding:16px;
   display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px;
   background:rgba(10,14,22,.96); border-bottom:1px solid var(--line); backdrop-filter:blur(14px); }
 .brand { display:flex; align-items:center; gap:12px; min-width:0; }

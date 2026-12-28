@@ -976,10 +976,10 @@ function renderPortfolio(d, out) {
   hero.append(el("div", "bh-label", "مبلغ سرمایه‌ی شما"));
   const big = el("div", "bh-amount");
   if (d.currency === "TMN") {
-    big.append(fmtNum(d.amount), el("small", "", "تومان"));
+    big.append(el("span", "bh-number", fmtNum(d.amount)), el("small", "", "تومان"));
     hero.append(big, el("div", "bh-sub", "≈ " + fmtUsdt(d.budget_usdt)));
   } else {
-    big.append(fmtUsdt(d.amount));
+    big.append(el("span", "bh-number", fmtUsdt(d.amount).replace(/ USDT$/, "")), " USDT");
     hero.append(big, el("div", "bh-sub", d.budget_tmn != null ? "≈ " + fmtToman(d.budget_tmn) : ""));
   }
   out.append(hero);

@@ -102,6 +102,7 @@ button#filterSave { background:var(--acc2); border-color:var(--acc2); color:#fff
 .budget-hero { background:linear-gradient(135deg, rgba(124,156,255,.14), rgba(52,211,153,.08)); border:1px solid var(--line); border-radius:var(--r); padding:16px 20px; margin-bottom:14px; }
 .budget-hero .bh-label { color:var(--mut); font-size:13px; }
 .budget-hero .bh-amount { font-size:34px; font-weight:bold; direction:ltr; text-align:right; margin:2px 0; }
+.budget-hero .bh-number { font-size:46px; }
 .budget-hero .bh-amount small { font-size:16px; color:var(--mut); margin-inline-start:6px; font-weight:normal; }
 .budget-hero .bh-sub { color:var(--mut); font-size:14px; direction:ltr; text-align:right; }
 .feed-row { flex-basis:100%; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }

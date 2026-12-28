@@ -1299,6 +1299,7 @@ function showTab(name) {
   $("downsidePanel").hidden = name !== "downside";
   $("portfolioPanel").hidden = name !== "portfolio";
   $("macroPanel").hidden = name !== "macro";
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   if (name === "macro" && !macroLoaded) loadMacro();
   if (name === "upside") loadUpside();
   if (name === "downside") loadDownside();

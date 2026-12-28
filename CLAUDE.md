@@ -23,7 +23,7 @@ python scripts/pattern_backtest.py [SYMBOL ...]
 
 ## Architecture
 
-`app.py` is a thin Flask layer: it validates parameters, fetches data through `wallex_client`, calls pure computation modules, and returns JSON. Nearly all logic is in modules that take candle lists and return dicts, which is why tests need no mocking (except `news`, which monkeypatches `_collect`/`_get`). Candles are `{t,o,h,l,c,v}` dicts, oldest first.
+`app.py` builds the Flask app from blueprints in `web/`; those routes validate parameters, fetch data through `wallex_client`, call pure computation modules, and return JSON. Nearly all logic is in modules that take candle lists and return dicts, which is why tests need no mocking (except `news`, which monkeypatches `_collect`/`_get`). Candles are `{t,o,h,l,c,v}` dicts, oldest first.
 
 Layering of the computation modules (higher ones import lower ones):
 
@@ -38,7 +38,7 @@ Design rule used throughout: **no look-ahead**. Every indicator, pivot and backt
 
 Frontend is a single page, `templates/index.html`, with inline JS; `showTab()` switches tabs and triggers loading for the screen and portfolio tabs. Flask finds `templates/` and `static/` relative to `app.py`, so keep them inside the package.
 
-Server-side state is in-memory module globals in `app.py` (`_cache`, `_upside_cache`, `_downside_cache`, `_portfolio_cache`), keyed by request settings with a 300 s TTL (symbol list and news: 600 s). They reset on restart. The first uncached screen takes about 15 s because it fetches candles for every market in a thread pool.
+Server-side state is in-memory `TTLCache` objects (`cache.py`) owned by their route modules: screens and portfolio in `web/screens.py` (keyed by request settings, 300 s), macro in `web/macro_routes.py`, the symbol list in `web/common.py` (600 s). They reset on restart. The first uncached screen takes about 15 s because it fetches candles for every market in a thread pool.
 
 Symbols go through `normalize()` in `app.py` (`btc` → `BTCUSDT`). Errors return `{"error": "<Persian message>"}` with 400 (bad parameter), 404 (unknown symbol), 422 (bad data/value) or 502 (Wallex unreachable).
 

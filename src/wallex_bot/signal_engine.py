@@ -87,6 +87,87 @@ def score_at(ich, cl, i, shift=SHIFT):
     return sum(p for p, _ in checks), checks
 
 
+EVENT_LOOKBACK = 3     # a cross / twist this recent still counts as an event
+THIN_CLOUD_PCT = 2.0   # cloud thinner than this (% of price) is easy to break
+
+
+def _sign(x):
+    return (x > 0) - (x < 0)
+
+
+def chikou_status(ich, cl, i, shift=SHIFT):
+    """Is the lagging span clear of the past structure? Uses data up to i only.
+
+    The chikou of today's close sits at candle i-shift; it is compared with that
+    candle's close, kijun and cloud. Returns 'bull' / 'bear' (clear of all of
+    them), 'blocked' (tangled with one) or 'unknown'.
+    """
+    j = i - shift
+    if j < 0:
+        return "unknown"
+    price = cl[i]
+    refs = [cl[j], ich["kijun"][j], ich["tenkan"][j]]
+    sa, sb = ich["span_a"][j], ich["span_b"][j]
+    if sa is not None and sb is not None:
+        refs += [sa, sb]
+    refs = [r for r in refs if r is not None]
+    if price > max(refs):
+        return "bull"
+    if price < min(refs):
+        return "bear"
+    return "blocked"
+
+
+def ichimoku_events(ich, cl, i, shift=SHIFT):
+    """Informational events (not part of the score): TK cross, kumo twist,
+    chikou state and cloud thickness. Only data up to candle i is used."""
+    events = []
+    ten, kij, sa, sb = ich["tenkan"], ich["kijun"], ich["span_a"], ich["span_b"]
+    for k in range(i, max(i - EVENT_LOOKBACK, 0), -1):
+        if None in (ten[k], kij[k], ten[k - 1], kij[k - 1]):
+            continue
+        before, now = _sign(ten[k - 1] - kij[k - 1]), _sign(ten[k] - kij[k])
+        if now == 0 or before == now or before == 0:
+            continue
+        bullish = now > 0
+        pos = position_vs_cloud(cl[k], sa[k], sb[k])
+        # a cross is strong when it happens on the trend's side of the cloud
+        strong = (pos == "above") if bullish else (pos == "below")
+        weak = (pos == "below") if bullish else (pos == "above")
+        strength = "strong" if strong else "weak" if weak else "medium"
+        side = {"above": "بالای ابر", "inside": "داخل ابر", "below": "زیر ابر"}.get(pos)
+        level = {"strong": "قوی", "medium": "متوسط", "weak": "ضعیف"}[strength]
+        kind = "صعودی" if bullish else "نزولی"
+        events.append({"type": "tk_cross", "direction": "bullish" if bullish else "bearish",
+                       "strength": strength, "candles_ago": i - k,
+                       "text": f"تقاطع {kind} تنکان/کیجون {side} ({level})" if side else
+                               f"تقاطع {kind} تنکان/کیجون"})
+        break
+    ra, rb = ich["raw_a"], ich["raw_b"]
+    for k in range(i, max(i - EVENT_LOOKBACK, 0), -1):
+        if None in (ra[k], rb[k], ra[k - 1], rb[k - 1]):
+            continue
+        before, now = _sign(ra[k - 1] - rb[k - 1]), _sign(ra[k] - rb[k])
+        if now == 0 or before == now or before == 0:
+            continue
+        kind = "صعودی" if now > 0 else "نزولی"
+        events.append({"type": "kumo_twist", "direction": "bullish" if now > 0 else "bearish",
+                       "candles_ago": i - k, "text": f"چرخش {kind} ابر آینده"})
+        break
+    state = chikou_status(ich, cl, i, shift)
+    events.append({"type": "chikou", "state": state, "text": {
+        "bull": "چیکو بالای قیمت، خطوط و ابر گذشته است (فضای آزاد صعودی)",
+        "bear": "چیکو زیر قیمت، خطوط و ابر گذشته است (فضای آزاد نزولی)",
+        "blocked": "چیکو درگیر قیمت، خطوط یا ابر گذشته است",
+        "unknown": "داده کافی برای بررسی چیکو نیست"}[state]})
+    if sa[i] is not None and sb[i] is not None and cl[i]:
+        pct = 100 * abs(sa[i] - sb[i]) / cl[i]
+        events.append({"type": "cloud_thickness", "pct": pct, "thin": pct < THIN_CLOUD_PCT,
+                       "text": "ابر نازک است (شکستن آسان‌تر)" if pct < THIN_CLOUD_PCT
+                       else "ابر ضخیم است (مانع قوی‌تر)"})
+    return events
+
+
 def verdict_of(score):
     return "bullish" if score >= 3 else "bearish" if score <= -3 else "neutral"
 
@@ -110,6 +191,7 @@ def analyze(candles, params=DEFAULT_PARAMS):
     out["cloud_distance_pct"] = None if dist is None else 100 * dist
     out["abstain"] = bool(dist is not None and dist > CLOUD_DIST_MAX)
     out["probability_up"] = verdict_probability(candles, ich, params=params)
+    out["events"] = ichimoku_events(ich, cl, i, params["shift"])
     out["params"] = dict(params)
     return out
 

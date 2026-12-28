@@ -159,8 +159,26 @@ def _pick(rows, profile):
     return scored[:cfg["n"]]
 
 
-def _positions(picked, investable, cap, markets, budget_usdt, rate):
+def pick_reason(r, profile, rank, total):
+    """Persian sentence: why this profile chose this coin (its rank among the profile's picks)."""
+    risk = _risk(r)
+    if profile == "aggressive":
+        return (f"سبد پرریسک {total} ارز با بیشترین «پتانسیل» را برمی‌دارد؛ این ارز با پتانسیل "
+                f"{100 * r['potential']:.0f} رتبه‌ی {rank} است. سهم هر ارز به‌نسبت پتانسیل (به توان ۱٫۵) "
+                f"تعیین می‌شود، پس قوی‌تر سهم بیشتری می‌گیرد.")
+    if profile == "balanced":
+        return (f"سبد منطقی ارزها را با «پتانسیل ÷ (۱ + ریسک/۱۰)» رتبه می‌دهد. پتانسیل این ارز "
+                f"{100 * r['potential']:.0f} و ریسک آن (قدر کف محتمل p10) {risk:.1f}٪ است و رتبه‌ی {rank} از {total} را گرفته. "
+                f"فقط ارزهایی با سود انتظاری مثبت وارد می‌شوند و سهم هر ارز حداکثر ۲۵٪ است.")
+    return (f"سبد کم‌ریسک‌ترین ارزها را با سابقه‌ی برد منهای ۴ برابر ریسک رتبه می‌دهد. سابقه‌ی برد این ارز "
+            f"{r['hist_pct']:.0f}٪ و ریسک (کف محتمل p10) {risk:.1f}٪ است و رتبه‌ی {rank} از {total} را گرفته. "
+            f"ارزهای با سابقه‌ی زیر ۵۰٪ ترجیحاً کنار گذاشته می‌شوند و سهم هر ارز حداکثر ۱۵٪ است.")
+
+
+def _positions(picked, investable, cap, markets, budget_usdt, rate, profile="balanced"):
     """Size picked rows to spend `investable` USDT. Returns (positions, leftover_usdt)."""
+    order = {r["symbol"]: i + 1 for i, (r, _) in enumerate(picked)}
+    total = len(picked)
     items = list(picked)
     markets = markets or {}
     while items:
@@ -205,6 +223,9 @@ def _positions(picked, investable, cap, markets, budget_usdt, rate):
             "downside_p10_pct": r["downside_p10_pct"],
             "hist_pct": r["hist_pct"], "hist_n": r["hist_n"], "potential": r["potential"],
             "plan": r.get("plan"),
+            "explain": r.get("explain"),
+            "pick_reason": pick_reason(r, profile, order[r["symbol"]], total),
+            "rsi": r.get("rsi"), "pa_bias": r.get("pa_bias"),
         })
     return out, leftover
 
@@ -225,7 +246,7 @@ def build(rows, budget_usdt, rate, markets, profile):
         invest_frac = min(1.0 - cfg["reserve"], n * cap) if n else 0.0
 
     investable = budget_usdt * invest_frac
-    positions, leftover = _positions(picked, investable, cap, markets, budget_usdt, rate)
+    positions, leftover = _positions(picked, investable, cap, markets, budget_usdt, rate, profile)
     reserve_usdt = budget_usdt - sum(p["amount_usdt"] for p in positions)
 
     exp = sum(p["amount_usdt"] * p["expected_pct"] for p in positions) / budget_usdt
@@ -249,12 +270,14 @@ def build(rows, budget_usdt, rate, markets, profile):
     }
 
 
-def build_all(rows, amount, currency, rate, markets=None, days=7):
-    """All three portfolios for a budget given in `currency` ("TMN" or "USDT")."""
+def build_all(rows, amount, currency, rate, markets=None, days=7, hours=None):
+    """All three portfolios for a budget given in `currency` ("TMN" or "USDT").
+    With `hours` (4, 6 or 12) the horizon is in hours instead of days."""
     budget_usdt = to_usdt(amount, currency, rate)
     budget_tmn = budget_usdt * rate if rate else (float(amount) if currency == "TMN" else None)
     return {
-        "amount": float(amount), "currency": currency, "days": days,
+        "amount": float(amount), "currency": currency,
+        "days": None if hours is not None else days, "hours": hours,
         "usdt_tmn": rate, "budget_usdt": budget_usdt, "budget_tmn": budget_tmn,
         "portfolios": {p: build(rows, budget_usdt, rate, markets or {}, p) for p in PROFILES},
     }

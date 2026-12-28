@@ -21,6 +21,41 @@ def _level(pa, key):
     return lv["price"] if lv else None
 
 
+def horizon_plan(price, expected, low, high, direction="up"):
+    """Plan for a forecast horizon (macro tab). Unlike `plan`, the target and stop come from
+    that horizon's own estimate, so they differ between 1, 3, 6 and 12 months:
+    up:   target = expected price (median), second target = p90, stop = p10.
+    down: target = expected price, second target = p10, stop = p90.
+    Entry is at market (the current price). Target is None when the expected move is
+    smaller than MIN_ROOM or on the wrong side."""
+    down = direction == "down"
+    entry, kind = price, "market"
+    stop = high if down else low
+    if down:
+        target = expected if expected < entry * (1 - MIN_ROOM) else None
+        target2 = low if target is not None and low < target else None
+        valid_stop = stop > entry
+    else:
+        target = expected if expected > entry * (1 + MIN_ROOM) else None
+        target2 = high if target is not None and high > target else None
+        valid_stop = stop < entry
+    if not valid_stop:
+        stop = entry * (1 + FALLBACK_STOP) if down else entry * (1 - FALLBACK_STOP)
+
+    def pct(x):
+        return None if x is None else 100 * (x / entry - 1)
+
+    risk = abs(entry - stop)
+    rr = abs(target - entry) / risk if target is not None and risk > 0 else None
+    return {
+        "direction": direction, "entry": entry, "entry_kind": kind,
+        "stop": stop, "stop_pct": pct(stop),
+        "target": target, "target_pct": pct(target),
+        "target2": target2, "target2_pct": pct(target2),
+        "rr": rr,
+    }
+
+
 def plan(price, pa, direction="up", p90=None, p10=None):
     """Entry / target / stop prices. Never raises; target is None when there is no room."""
     down = direction == "down"

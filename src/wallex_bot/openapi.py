@@ -20,6 +20,9 @@ _ICHIMOKU = [_ichimoku("tenkan", 2, 100, 9), _ichimoku("kijun", 3, 150, 26),
 
 _DAYS = {"name": "days", "in": "query", "required": False, "description": "Horizon in days.",
          "schema": {"type": "integer", "enum": [1, 3, 7, 14], "default": 7}}
+_HOURS = {"name": "hours", "in": "query", "required": False,
+          "description": "Horizon in hours, from hourly candles (takes precedence over `days`).",
+          "schema": {"type": "integer", "enum": [4, 6, 12]}}
 _DRIFT = {"name": "drift", "in": "query", "required": False,
           "description": "Forecast basis: `trend` keeps the recent drift, `none` assumes zero drift.",
           "schema": {"type": "string", "enum": ["trend", "none"], "default": "none"}}
@@ -46,7 +49,7 @@ def _get(tag, summary, params, description="", errors=("400", "404", "422", "502
                       **{k: {"$ref": f"#/components/responses/E{k}"} for k in errors}}}}
 
 
-_SCREEN_PARAMS = [_DAYS, _DRIFT,
+_SCREEN_PARAMS = [_DAYS, _HOURS, _DRIFT,
                   {"name": "filter", "in": "query", "description": "`strict` requires a measured edge; `any` keeps every directional coin.",
                    "schema": {"type": "string", "enum": ["strict", "any"], "default": "strict"}},
                   {"name": "limit", "in": "query", "description": "Rows to return.",
@@ -77,7 +80,7 @@ SPEC = {
             {"name": "amount", "in": "query", "required": True, "description": "Budget.", "schema": {"type": "number"}},
             {"name": "currency", "in": "query", "description": "`TMN` (Toman) or `USDT`.",
              "schema": {"type": "string", "enum": ["TMN", "USDT"], "default": "TMN"}},
-            _DAYS, _DRIFT],
+            _DAYS, _HOURS, _DRIFT],
             "Aggressive, balanced and low-risk portfolios sized to each market's stepSize, minNotional and minQty.",
             ("400", "422", "502")),
         "/api/v1/macro": _get("Screens", "Dollar and gold outlook (1, 3, 6, 12 months)", [],

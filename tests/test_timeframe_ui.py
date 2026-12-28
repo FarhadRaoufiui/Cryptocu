@@ -39,5 +39,4 @@ def test_coin_timeframe_keeps_existing_one_hour_option():
     parsed = SelectOptions()
     parsed.feed(html)
     assert "60" in [option.get("value") for option in parsed.options["tf"]]
-    assert "10" in [option.get("value") for option in parsed.options["tf"]]
-    assert "disabled" in next(option for option in parsed.options["tf"] if option["value"] == "10")
+    assert "10" not in [option.get("value") for option in parsed.options["tf"]]

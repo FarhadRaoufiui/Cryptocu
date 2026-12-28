@@ -297,7 +297,7 @@ def build(rows, budget_usdt, rate, markets, profile, direction="up"):
 
 def build_all(rows, amount, currency, rate, markets=None, days=7, hours=None, direction="up"):
     """All three portfolios for a budget given in `currency` ("TMN" or "USDT").
-    With `hours` (4, 6 or 12) the horizon is in hours instead of days."""
+    With `hours` (1, 4, 6 or 12) the horizon is in hours instead of days."""
     budget_usdt = to_usdt(amount, currency, rate)
     budget_tmn = budget_usdt * rate if rate else (float(amount) if currency == "TMN" else None)
     if direction == "both":

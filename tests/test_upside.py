@@ -92,8 +92,8 @@ def test_horizons_are_one_three_seven_fourteen():
     assert HORIZONS == (1, 3, 7, 14)
 
 
-def test_intraday_horizons_are_four_six_twelve_hours():
-    assert INTRADAY_HORIZONS == (4, 6, 12)
+def test_intraday_horizons_are_one_four_six_twelve_hours():
+    assert INTRADAY_HORIZONS == (1, 4, 6, 12)
 
 
 def test_screen_one_hour_horizons_measure_in_bars():
@@ -105,14 +105,15 @@ def test_screen_one_hour_horizons_measure_in_bars():
     # the band comes from forecast() at bar index hours - 1, same as days - 1 for daily horizons
     closes = [c["c"] for c in RISING]
     bands = forecast(closes, horizon=MAX_HORIZON)
-    for h in (4, 12):
+    for h in (1, 4, 12):
         p50 = bands[h - 1]["p50"]
         p90 = p50 + (bands[h - 1]["p90"] - p50) * BAND_SCALE
         assert rows[h]["expected_pct"] == pytest.approx(100 * (p50 / closes[-1] - 1))
         assert rows[h]["upside_p90_pct"] == pytest.approx(100 * (p90 / closes[-1] - 1))
 
 
-def test_screen_hour_mode_fetches_hourly_candles(monkeypatch):
+@pytest.mark.parametrize("hours", [1, 4])
+def test_screen_hour_mode_fetches_hourly_candles(monkeypatch, hours):
     from wallex_bot import upside
     seen = []
 
@@ -122,14 +123,15 @@ def test_screen_hour_mode_fetches_hourly_candles(monkeypatch):
 
     monkeypatch.setattr(upside, "get_candles", fake_get)
     markets = {"AAAUSDT": {"quoteAsset": "USDT", "baseAsset": "AAA", "faBaseAsset": "ای"}}
-    rows, skipped, errors = screen(markets, days=None, hours=4, strict=False, n_workers=1)
-    assert [r["hours"] for r in rows] == [4] and rows[0]["days"] is None
+    rows, skipped, errors = screen(markets, days=None, hours=hours, strict=False, n_workers=1)
+    assert [r["hours"] for r in rows] == [hours] and rows[0]["days"] is None
     assert seen == [("AAAUSDT", "60", upside.INTRADAY_CANDLES)]
 
 
-def test_screen_hour_mode_down_direction():
-    r = screen_one("BBBUSDT", "BBB", "بی", FALLING, hours=12, direction="down", strict=False)
-    assert r is not None and r["hours"] == 12 and r["days"] is None
+@pytest.mark.parametrize("hours", [1, 12])
+def test_screen_hour_mode_down_direction(hours):
+    r = screen_one("BBBUSDT", "BBB", "بی", FALLING, hours=hours, direction="down", strict=False)
+    assert r is not None and r["hours"] == hours and r["days"] is None
     assert r["verdict"] == "bearish" and r["potential"] >= 0
 
 

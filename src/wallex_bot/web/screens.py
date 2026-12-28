@@ -34,7 +34,7 @@ def horizon_arg():
         except ValueError:
             raise ApiError("پارامتر عددی نامعتبر است.", 400)
         if hours not in INTRADAY_HORIZONS:
-            raise ApiError("مدت زمان ساعتی باید ۴، ۶ یا ۱۲ ساعت باشد.", 400)
+            raise ApiError("مدت زمان ساعتی باید ۱، ۴، ۶ یا ۱۲ ساعت باشد.", 400)
         return None, hours
     try:
         days = int(request.args.get("days", 7))
@@ -71,7 +71,7 @@ def _screen_response(direction):
 
 @bp.get("/upside")
 def api_upside():
-    """Coins likely to rise over the chosen horizon (1, 3, 7 or 14 days): Ichimoku-bullish
+    """Coins likely to rise over the chosen horizon (1, 3, 7 or 14 days, or 1/4/6/12 hours): Ichimoku-bullish
     with a measured backtest edge at that horizon, ranked by volatility-based potential."""
     return _screen_response("up")
 

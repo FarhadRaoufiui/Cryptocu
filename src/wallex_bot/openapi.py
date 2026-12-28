@@ -22,7 +22,7 @@ _DAYS = {"name": "days", "in": "query", "required": False, "description": "Horiz
          "schema": {"type": "integer", "enum": [1, 3, 7, 14], "default": 7}}
 _HOURS = {"name": "hours", "in": "query", "required": False,
           "description": "Horizon in hours, from hourly candles (takes precedence over `days`).",
-          "schema": {"type": "integer", "enum": [4, 6, 12]}}
+          "schema": {"type": "integer", "enum": [1, 4, 6, 12]}}
 _DRIFT = {"name": "drift", "in": "query", "required": False,
           "description": "Forecast basis: `trend` keeps the recent drift, `none` assumes zero drift.",
           "schema": {"type": "string", "enum": ["trend", "none"], "default": "none"}}

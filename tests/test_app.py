@@ -106,6 +106,21 @@ def test_symbols_lists_only_usdt_quotes(client):
     assert client.get("/api/v1/symbols").get_json() == ["BTCUSDT", "ETHUSDT"]
 
 
+def test_symbol_search_returns_usdt_metadata_without_changing_symbols(client):
+    assert client.get("/api/v1/symbol-search").get_json() == [
+        {"symbol": "BTCUSDT", "base": "BTC", "fa": "بیت‌کوین", "en": "Bitcoin"},
+        {"symbol": "ETHUSDT", "base": "ETH", "fa": "اتریوم", "en": "Ethereum"},
+    ]
+    assert client.get("/api/v1/symbols").get_json() == ["BTCUSDT", "ETHUSDT"]
+
+
+def test_symbol_search_handles_unavailable_market_data(client, monkeypatch):
+    def down():
+        raise requests.ConnectionError()
+    monkeypatch.setattr(wc, "get_symbols", down)
+    assert client.get("/api/v1/symbol-search").get_json() == []
+
+
 def test_symbols_returns_empty_list_when_wallex_is_down(client, monkeypatch):
     def down():
         raise requests.ConnectionError()

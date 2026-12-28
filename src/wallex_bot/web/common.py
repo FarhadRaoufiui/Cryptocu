@@ -55,6 +55,8 @@ def symbol_arg():
 
 def symbol_and_resolution():
     """Validated (symbol, resolution) from the query string."""
+    if request.args.get("resolution") == "10":
+        raise ApiError("والکس کندل ۱۰ ثانیه ارائه نمی‌کند؛ تایم‌فریم ۱ دقیقه یا بالاتر را انتخاب کنید.", 400)
     res = res_arg()
     if res is None:
         raise ApiError("تایم‌فریم نامعتبر است.", 400)

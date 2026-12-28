@@ -1,7 +1,10 @@
   <div id="analysisTab">
   <form id="f">
-    <input id="q" list="syms" placeholder="BTC را وارد کن و Enter بزن" autocomplete="off" autofocus>
-    <datalist id="syms"></datalist>
+    <div class="coin-search">
+      <input id="q" placeholder="نام یا نماد ارز را جست‌وجو کن" autocomplete="off" autofocus
+        role="combobox" aria-label="جست‌وجوی ارز" aria-autocomplete="list" aria-expanded="false" aria-controls="coinResults">
+      <div id="coinResults" class="coin-results" role="listbox" aria-label="نتایج جست‌وجوی ارز" hidden></div>
+    </div>
     <select id="tf" title="تایم‌فریم">
       <option value="1">۱ دقیقه</option>
       <option value="15">۱۵ دقیقه</option>

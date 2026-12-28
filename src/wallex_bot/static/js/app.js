@@ -1,10 +1,11 @@
 const $ = (id) => document.getElementById(id);
 const LABEL = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی / بدون روند مشخص" };
 
-fetch("/api/v1/symbols").then(r => r.json()).then(list => {
-  const dl = $("syms");
-  list.forEach(s => { const o = document.createElement("option"); o.value = s.replace(/USDT$/, ""); dl.appendChild(o); });
-});
+let searchMarkets = [];
+fetch("/api/v1/symbol-search").then(r => r.ok ? r.json() : []).then(list => {
+  searchMarkets = Array.isArray(list) ? list : [];
+  if (document.activeElement === $("q")) renderCoinResults();
+}).catch(() => { searchMarkets = []; });
 
 function fmt(n) { return Number(n).toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 6 : 2 }); }
 
@@ -696,12 +697,63 @@ function addCoin() {
   $("q").value = "";
   if (c && !selected.includes(c)) selected.push(c);
   renderChips();
+  closeCoinResults();
 }
 
+let coinMatches = [], activeCoin = -1;
+const searchText = value => value.trim().toLocaleLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک");
+function closeCoinResults() {
+  $("coinResults").hidden = true;
+  $("q").setAttribute("aria-expanded", "false");
+  $("q").removeAttribute("aria-activedescendant");
+  activeCoin = -1;
+}
+function selectCoin(market) {
+  $("q").value = market.base;
+  addCoin();
+  $("q").focus();
+}
+function renderCoinResults() {
+  const query = searchText($("q").value), box = $("coinResults");
+  box.replaceChildren(); activeCoin = -1;
+  $("q").removeAttribute("aria-activedescendant");
+  if (!query) { closeCoinResults(); return; }
+  coinMatches = searchMarkets.filter(m => [m.base, m.symbol, m.fa, m.en].some(v => searchText(v || "").includes(query)));
+  coinMatches.forEach((market, index) => {
+    const row = el("div", "coin-result");
+    row.id = "coin-result-" + index; row.setAttribute("role", "option"); row.setAttribute("aria-selected", "false");
+    const icon = el("span", "coin-result-icon");
+    const image = document.createElement("img");
+    image.alt = ""; image.loading = "lazy";
+    image.src = "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@0.18.1/32/color/" + encodeURIComponent(market.base.toLowerCase()) + ".png";
+    image.addEventListener("error", () => { icon.textContent = market.base.slice(0, 2); });
+    icon.append(image);
+    row.append(icon, el("span", "coin-result-symbol", market.base), el("span", "coin-result-name", market.fa || market.en || ""));
+    row.addEventListener("mousedown", e => e.preventDefault());
+    row.addEventListener("click", () => selectCoin(market));
+    box.append(row);
+  });
+  if (!coinMatches.length) box.append(el("div", "coin-no-results", "ارزی پیدا نشد."));
+  box.hidden = false; $("q").setAttribute("aria-expanded", "true");
+}
+$("q").addEventListener("input", renderCoinResults);
+$("q").addEventListener("focus", () => { if ($("q").value.trim()) renderCoinResults(); });
+$("q").addEventListener("blur", closeCoinResults);
 $("q").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { e.preventDefault(); addCoin(); }
+  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !$("coinResults").hidden && coinMatches.length) {
+    e.preventDefault();
+    activeCoin = activeCoin < 0 ? (e.key === "ArrowDown" ? 0 : coinMatches.length - 1)
+      : (activeCoin + (e.key === "ArrowDown" ? 1 : -1) + coinMatches.length) % coinMatches.length;
+    $("coinResults").querySelectorAll('[role="option"]').forEach((row, i) => row.setAttribute("aria-selected", String(i === activeCoin)));
+    const row = $("coinResults").children[activeCoin];
+    $("q").setAttribute("aria-activedescendant", row.id); row.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Escape") { closeCoinResults(); }
+  else if (e.key === "Enter") {
+    e.preventDefault();
+    if (activeCoin >= 0 && !$("coinResults").hidden) selectCoin(coinMatches[activeCoin]);
+    else addCoin();
+  }
 });
-$("q").addEventListener("change", addCoin);   // picking from the datalist
 
 $("f").addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -29,6 +29,18 @@ def api_symbols():
         return jsonify([])
 
 
+@bp.get("/symbol-search")
+def api_symbol_search():
+    """Metadata for the analysis search, without changing the symbols API."""
+    try:
+        return jsonify([
+            {"symbol": s, "base": v["base"], "fa": v.get("fa", ""), "en": v.get("en", "")}
+            for s, v in symbols().items() if v["quote"] == "USDT"
+        ])
+    except UPSTREAM_ERRORS:
+        return jsonify([])
+
+
 @bp.get("/analyze")
 def api_analyze():
     sym, res = symbol_and_resolution()

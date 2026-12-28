@@ -756,10 +756,12 @@ function renderCoinSuggestions() {
     option.dataset.symbol = item.base;
     option.append(coinLogo(item.base), el("span", "coin-suggestion-symbol", item.base),
       el("span", "coin-suggestion-name", item.fa || "نام فارسی ثبت نشده"));
+    // Keep the search field from committing its typed text as a chip on pointer selection.
+    option.addEventListener("pointerdown", (e) => e.preventDefault());
     option.addEventListener("click", () => {
-      input.value = item.base;
-      addCoin();
+      input.value = "";
       box.hidden = true;
+      analyzeCoins([normCoin(item.base)], true);
     });
     box.append(option);
   });
@@ -775,21 +777,37 @@ document.addEventListener("click", (e) => {
 $("q").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); addCoin(); }
 });
-$("q").addEventListener("change", addCoin);   // picking from the datalist
+$("q").addEventListener("change", () => {
+  // Keyboard focus may be moving into the suggestion list, not leaving the search.
+  setTimeout(() => {
+    if (!$("coinSuggestions").hidden && document.activeElement.closest(".coin-search")) return;
+    addCoin();
+  }, 0);
+});
 
-$("f").addEventListener("submit", async (e) => {
+$("f").addEventListener("submit", (e) => {
   e.preventDefault();
   addCoin();
   if (!selected.length) return;
+  analyzeCoins([...selected]);
+});
+
+let analysisRequest = 0;
+async function analyzeCoins(coins, fromSuggestion = false) {
+  const requestId = ++analysisRequest;
   const picked = [...appliedOptions];
   const host = $("sections"); host.replaceChildren();
-  if (!picked.length) { host.append(el("div", "card err", "حداقل یک گزینه را تیک بزن.")); return; }
+  if (!picked.length) {
+    $("go").disabled = false;
+    host.append(el("div", "card err", "حداقل یک گزینه را تیک بزن."));
+    return;
+  }
   // the news option already includes the Ichimoku verdict, so skip the plain one
   const list = picked.includes("news") ? picked.filter(k => k !== "ich") : picked;
   const tf = $("tf").value;
   $("go").disabled = true;
   const jobs = [];
-  selected.forEach(coin => {
+  coins.forEach(coin => {
     const block = el("div", "sec wide");
     block.append(el("h2", "", coin + " · " + ({"1":"۱ دقیقه","15":"۱۵ دقیقه","60":"۱ ساعت","240":"۴ ساعت","480":"۸ ساعت","720":"۱۲ ساعت","1D":"۱ روز","2D":"۲ روز","3D":"۳ روز"})[tf]));
     block.firstChild.className = "coin-title";
@@ -807,7 +825,8 @@ $("f").addEventListener("submit", async (e) => {
           if (key === "ich" || key === "news") url += ichQuery();
           if (key === "news") {
             url += "&news_count=" + encodeURIComponent($("newsCount").value);
-            const srcs = [...document.querySelectorAll("#newsSources input[data-src]:checked")].map(b => b.value);
+            const sourceMatches = !fromSuggestion || $("newsSources").dataset.loaded === coin;
+            const srcs = sourceMatches ? [...document.querySelectorAll("#newsSources input[data-src]:checked")].map(b => b.value) : [];
             if (srcs.length) url += "&sources=" + encodeURIComponent(srcs.join(","));
             url += feedQuery();
           }
@@ -822,8 +841,8 @@ $("f").addEventListener("submit", async (e) => {
     });
   });
   await Promise.all(jobs);
-  $("go").disabled = false;
-});
+  if (requestId === analysisRequest) $("go").disabled = false;
+}
 
 function fmtVol(v) {
   if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";

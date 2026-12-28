@@ -29,6 +29,17 @@ def api_symbols():
         return jsonify([])
 
 
+@bp.get("/symbols-meta")
+def api_symbols_meta():
+    try:
+        return jsonify([
+            {"symbol": s, "base": v["base"], "fa": v["fa"]}
+            for s, v in symbols().items() if v["quote"] == "USDT"
+        ])
+    except requests.RequestException:
+        return jsonify([])
+
+
 @bp.get("/analyze")
 def api_analyze():
     sym, res = symbol_and_resolution()

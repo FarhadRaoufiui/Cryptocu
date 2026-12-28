@@ -1,10 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const LABEL = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی / بدون روند مشخص" };
 
-fetch("/api/v1/symbols").then(r => r.json()).then(list => {
-  const dl = $("syms");
-  list.forEach(s => { const o = document.createElement("option"); o.value = s.replace(/USDT$/, ""); dl.appendChild(o); });
-});
+let coinCatalog = [];
+fetch("/api/v1/symbols-meta").then(r => r.json()).then(list => {
+  coinCatalog = list;
+}).catch(() => { coinCatalog = []; });
 
 function fmt(n) { return Number(n).toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 6 : 2 }); }
 
@@ -697,6 +697,46 @@ function addCoin() {
   if (c && !selected.includes(c)) selected.push(c);
   renderChips();
 }
+
+function coinLogo(base) {
+  const img = el("img", "coin-logo");
+  img.src = "https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/" + base.toLowerCase() + ".png";
+  img.alt = "";
+  img.loading = "lazy";
+  img.onerror = () => { img.replaceWith(el("span", "coin-logo-fallback", base.slice(0, 1))); };
+  return img;
+}
+
+function renderCoinSuggestions() {
+  const input = $("q");
+  const box = $("coinSuggestions");
+  const query = input.value.trim().toLowerCase();
+  if (!query) { box.hidden = true; box.replaceChildren(); return; }
+  const matches = coinCatalog.filter(x =>
+    x.base.toLowerCase().includes(query) || x.symbol.toLowerCase().includes(query) || (x.fa || "").includes(query)
+  ).slice(0, 50);
+  box.replaceChildren();
+  matches.forEach(item => {
+    const option = el("button", "coin-suggestion");
+    option.type = "button";
+    option.dataset.symbol = item.base;
+    option.append(coinLogo(item.base), el("span", "coin-suggestion-symbol", item.base),
+      el("span", "coin-suggestion-name", item.fa || "نام فارسی ثبت نشده"));
+    option.addEventListener("click", () => {
+      input.value = item.base;
+      addCoin();
+      box.hidden = true;
+    });
+    box.append(option);
+  });
+  box.hidden = !matches.length;
+}
+
+$("q").addEventListener("input", renderCoinSuggestions);
+$("q").addEventListener("focus", renderCoinSuggestions);
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".coin-search")) $("coinSuggestions").hidden = true;
+});
 
 $("q").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); addCoin(); }

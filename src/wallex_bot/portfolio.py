@@ -204,6 +204,7 @@ def _positions(picked, investable, cap, markets, budget_usdt, rate):
             "expected_pct": r["expected_pct"], "upside_p90_pct": r["upside_p90_pct"],
             "downside_p10_pct": r["downside_p10_pct"],
             "hist_pct": r["hist_pct"], "hist_n": r["hist_n"], "potential": r["potential"],
+            "plan": r.get("plan"),
         })
     return out, leftover
 

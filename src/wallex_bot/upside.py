@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from wallex_bot.forecast import forecast
 from wallex_bot.price_action import analyze as price_action
 from wallex_bot.signal_engine import analyze, verdict_probability
+from wallex_bot.trade_plan import plan
 from wallex_bot.wallex_client import get_candles
 
 RSI_PERIOD = 14
@@ -84,7 +85,8 @@ def screen_one(symbol, base, fa, candles, days=7, drift="none", strict=True, dir
     if out["verdict"] != ("bearish" if down else "bullish") or out["abstain"]:
         return None
     r = rsi(closes)
-    pa = price_action(candles)["bias"]
+    pa_full = price_action(candles)
+    pa = pa_full["bias"]
     if strict:
         lo, hi = RSI_RANGE_DOWN if down else RSI_RANGE_UP
         if r is None or not lo <= r <= hi:
@@ -119,6 +121,7 @@ def screen_one(symbol, base, fa, candles, days=7, drift="none", strict=True, dir
         # historical chance of the expected move at this horizon times the room still
         # available (p90 above price for "up", p10 below price for "down"); zero if none
         "potential": hist * max(0.0, (1 - p10 / price) if down else (p90 / price - 1)),
+        "plan": plan(price, pa_full, direction, p90=p90, p10=p10),
     }
 
 

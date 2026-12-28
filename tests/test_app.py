@@ -1,3 +1,4 @@
+import time
 import pytest
 import requests
 
@@ -396,3 +397,61 @@ def test_advice_endpoint_returns_reasons_and_name(client):
 
 def test_advice_unknown_symbol_is_404(client):
     assert client.get("/api/v1/advice?symbol=zzz").status_code == 404
+
+
+def test_macro_returns_dollar_and_gold_with_four_horizons(client, monkeypatch):
+    appmod._macro_cache.update(at=0, data=None)
+    pool = [{"title": f"Headline {c} {i}", "source": "X", "ts": i, "link": "", "sentiment": 1, "category": c}
+            for c in ("market", "region", "domestic") for i in range(3)]
+    monkeypatch.setattr(appmod, "fetch_macro_pool", lambda **k: (pool, []))
+    d = client.get("/api/v1/macro").get_json()
+    assert [a["key"] for a in d["assets"]] == ["dollar", "gold_usd", "gold_tmn"]
+    assert all(len(a["horizons"]) == 4 and a["news"]["label"] == "positive" for a in d["assets"])
+    assert len(d["headlines"]) == 9 and set(d["categories"]) == {"market", "region", "domestic", "fa"}
+
+
+def test_macro_wallex_down_is_502(client, monkeypatch):
+    appmod._macro_cache.update(at=0, data=None)
+    monkeypatch.setattr(appmod, "fetch_macro_pool", lambda **k: ([], []))
+    def boom(*a, **k):
+        raise requests.ConnectionError()
+    monkeypatch.setattr(appmod, "get_candles", boom)
+    assert client.get("/api/v1/macro").status_code == 502
+
+
+def test_macro_incomplete_news_is_cached_briefly(client, monkeypatch):
+    appmod._macro_cache.update(at=0, data=None)
+    monkeypatch.setattr(appmod, "fetch_macro_pool", lambda **k: ([], ["دریافت اخبار گوگل ناموفق بود."]))
+    assert client.get("/api/v1/macro").status_code == 200
+    age_left = 600 - (time.time() - appmod._macro_cache["at"])
+    assert age_left < 90  # expires in about a minute, not ten
+
+
+def test_macro_refresh_rechecks_news_but_respects_cooldown(client, monkeypatch):
+    appmod._macro_cache.update(at=0, fetched=0, data=None)
+    calls = []
+
+    def pool(**k):
+        calls.append(1)
+        return [], []
+    monkeypatch.setattr(appmod, "fetch_macro_pool", pool)
+    client.get("/api/v1/macro")
+    client.get("/api/v1/macro")                      # cached: no new fetch
+    assert len(calls) == 1
+    client.get("/api/v1/macro?refresh=1")            # inside the cooldown: still cached
+    assert len(calls) == 1
+    appmod._macro_cache["fetched"] -= appmod.MACRO_REFRESH_COOLDOWN + 1
+    appmod.macro_news._cache[("k",)] = (time.time(), [])
+    client.get("/api/v1/macro?refresh=1")            # after the cooldown: news re-read, cache emptied
+    assert len(calls) == 2 and ("k",) not in appmod.macro_news._cache
+
+
+def test_macro_each_horizon_has_entry_target_and_stop(client, monkeypatch):
+    appmod._macro_cache.update(at=0, fetched=0, data=None)
+    monkeypatch.setattr(appmod, "fetch_macro_pool", lambda **k: ([], []))
+    d = client.get("/api/v1/macro").get_json()
+    for a in d["assets"]:
+        for h in a["horizons"]:
+            p = h["plan"]
+            assert p["entry"] > 0 and p["stop"] > 0 and p["direction"] in ("up", "down")
+            assert (p["stop"] < p["entry"]) if p["direction"] == "up" else (p["stop"] > p["entry"])

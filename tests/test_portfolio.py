@@ -229,3 +229,44 @@ def test_positions_carry_pick_reason_and_explain():
     row = {"potential": 0.1, "downside_p10_pct": -5.0, "hist_pct": 60.0}
     for p in ("aggressive", "balanced", "low_risk"):
         assert pick_reason(row, p, 1, 3)
+
+
+def test_short_portfolio_reverses_price_moves_and_excludes_opposing_signals():
+    short = dict(row("S", expected_pct=-5, upside_p90_pct=8, downside_p10_pct=-15),
+                 rsi=45, pa_bias="bearish")
+    oversold = dict(row("O"), rsi=25, pa_bias="bearish")
+    opposing = dict(row("P"), rsi=45, pa_bias="bullish")
+    out = build_all([short, oversold, opposing], 100, "USDT", None, direction="down")
+    for p in out["portfolios"].values():
+        assert [x["base"] for x in p["positions"]] == ["S"]
+        pos = p["positions"][0]
+        assert pos["direction"] == "short"
+        assert p["expected_pct"] == pytest.approx(pos["weight_pct"] * 5 / 100)
+        assert p["best_pct"] == pytest.approx(pos["weight_pct"] * 15 / 100)
+        assert p["worst_pct"] == pytest.approx(pos["weight_pct"] * -8 / 100)
+
+
+def test_both_directions_share_budget_and_use_short_risk_in_explanations():
+    long = dict(row("L", expected_pct=5, upside_p90_pct=12, downside_p10_pct=-4),
+                rsi=50, pa_bias="neutral")
+    short = dict(row("S", expected_pct=-6, upside_p90_pct=8, downside_p10_pct=-14),
+                 rsi=50, pa_bias="neutral")
+    out = build_all(([long], [short]), 100, "USDT", None, direction="both")
+    for p in out["portfolios"].values():
+        positions = {x["direction"]: x for x in p["positions"]}
+        assert set(positions) == {"long", "short"}
+        assert sum(x["amount_usdt"] for x in positions.values()) + p["reserve_usdt"] == pytest.approx(100)
+        l, s = positions["long"], positions["short"]
+        assert p["expected_pct"] == pytest.approx((l["amount_usdt"] * 5 + s["amount_usdt"] * 6) / 100)
+        assert p["best_pct"] == pytest.approx((l["amount_usdt"] * 12 + s["amount_usdt"] * 14) / 100)
+        assert p["worst_pct"] == pytest.approx((l["amount_usdt"] * -4 - s["amount_usdt"] * 8) / 100)
+        if p["profile"] != "aggressive":
+            assert "p90" in s["pick_reason"]
+
+
+def test_balanced_short_prefers_positive_position_returns():
+    from wallex_bot.portfolio import _pick
+    rows = [row(str(i), expected_pct=-1) for i in range(3)]
+    rows.append(row("wrong", potential=100, expected_pct=1))
+    picked = _pick(rows, "balanced", "down")
+    assert {r["base"] for r, _ in picked} == {"0", "1", "2"}

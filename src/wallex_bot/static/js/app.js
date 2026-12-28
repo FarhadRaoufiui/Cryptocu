@@ -935,22 +935,25 @@ function renderPortfolio(d, out) {
   const stats = el("div", "pstats"); stats.style.margin = "0";
   if (d.usdt_tmn) stats.append(pfStat("نرخ تتر والکس", fmtNum(Math.round(d.usdt_tmn)), "تومان"));
   stats.append(pfStat("مدت نگهداری", horizonText(d), "افق پیش‌بینی"));
-  stats.append(pfStat("ارزهای صعودی", d.total + " از " + d.screened, d.errors ? d.errors + " ارز داده‌ی کافی نداشت" : "بررسی‌شده"));
+  stats.append(pfStat("سیگنال‌های واجد غربال", String(d.total), d.errors ? "خطا یا داده‌ی ناکافی: " + d.errors : "پیش از انتخاب سبد"));
   head.append(stats);
   out.append(head);
+  if (d.direction !== "long") {
+    out.append(el("div", "card warn", "شورت‌ها فقط سیگنال فرضی بر پایه‌ی بازار اسپات هستند؛ امکان اجرای شورت در والکس تأیید نشده و اهرم، وثیقه، لیکوییدیشن و هزینه‌ها در محاسبات لحاظ نشده‌اند."));
+  }
 
   ["aggressive", "balanced", "low_risk"].forEach(key => out.append(renderPortfolioCard(d, d.portfolios[key])));
 
   out.append(el("p", "note",
     "روش: برای همه‌ی ارزهای والکس حکم ایچیموکو (" + (d.hours != null ? "کندل ساعتی" : "کندل روزانه") + ") و سابقه‌ی همان حکم در گذشته‌ی خود آن ارز در افق انتخابی حساب می‌شود. " +
     (d.filter === "strict"
-      ? "غربال: «سخت‌گیرانه»؛ فقط ارزهای صعودی می‌مانند که RSI بین ۴۰ تا ۷۰ دارند، پرایس‌اکشن خلاف جهت نیست و سابقه‌ی همان حکم بیش از ۵۰٪ است. "
-      : "غربال: «همه‌ی صعودی‌ها»؛ فقط حکم صعودی ایچیموکو شرط است و شرط‌های RSI، پرایس‌اکشن و سابقه بررسی نمی‌شوند؛ بنابراین ممکن است ارزی بدون لبه‌ی تاریخی هم وارد سبد شود. ") +
-    "«سود انتظار» میانه‌ی پیش‌بینی با ادامه‌ی روند اخیر است و «سقف p90 / کف p10» کران‌های ۸۰٪ بازه‌ی نوسان‌اند. " +
+      ? "غربال سخت‌گیرانه، RSI و پرایس‌اکشن و سابقه‌ی سیگنال را در جهت هر موقعیت بررسی می‌کند. "
+      : "غربال عمومی شرط سابقه‌ی بالای ۵۰٪ ندارد؛ فیلترهای محافظتی سبد همچنان اعمال می‌شوند. ") +
+    "درصدهای جدول تغییر قیمت‌اند، نه بازده موقعیت؛ در شورت سود و زیان فرضی خلاف جهت تغییر قیمت است. " +
     "پرریسک: تا ۴ ارز با بیشترین پتانسیل، بدون ذخیره‌ی نقد. منطقی: بهترین نسبت پتانسیل به ریسک، سقف ۲۵٪ برای هر ارز و ۱۰٪ ذخیره. " +
-    "کم‌ریسک‌ترین: بالاترین سابقه‌ی برد با کم‌ترین کف محتمل، حداکثر ۸ ارز، سقف ۱۵٪ برای هر ارز و ۳۰٪ ذخیره. " +
-    "ذخیره به تتر می‌ماند. مقدار خرید به گام مجاز والکس گرد می‌شود و خریدهای زیر حداقل سفارش حذف و به بقیه یا ذخیره منتقل می‌شوند. " +
-    "کارمزد معامله در محاسبه نیامده. این یک غربال آماری روی داده‌ی گذشته است، نه توصیه‌ی خرید یا تضمین سود."));
+    "کم‌ریسک‌ترین: بالاترین سابقه‌ی برد با کم‌ترین ریسک خلاف جهت، حداکثر ۸ ارز، سقف ۱۵٪ برای هر ارز و ۳۰٪ ذخیره. " +
+    "ذخیره به تتر می‌ماند. اندازه‌ی موقعیت‌ها با محدودیت بازار اسپات تقریب زده می‌شود. " +
+    "شورت‌ها فرضی‌اند؛ وجود سیگنال به معنی امکان معامله‌ی شورت در والکس نیست. اهرم، وثیقه، لیکوییدیشن و هزینه‌ها لحاظ نشده‌اند. این یک غربال آماری است، نه توصیه‌ی معامله یا تضمین سود."));
 }
 
 function renderPortfolioCard(d, p) {
@@ -968,8 +971,8 @@ function renderPortfolioCard(d, p) {
   const stats = el("div", "pstats");
   stats.append(pfStat("سود مورد انتظار (میانه)", signedPct(p.expected_pct), money(p.expected_pct),
     p.expected_pct > 0 ? "up" : p.expected_pct < 0 ? "down" : ""));
-  stats.append(pfStat("بهترین حالت (سقف p90)", signedPct(p.best_pct), money(p.best_pct), p.best_pct > 0 ? "up" : ""));
-  stats.append(pfStat("بدترین حالت (کف p10)", signedPct(p.worst_pct), money(p.worst_pct), p.worst_pct < 0 ? "down" : ""));
+  stats.append(pfStat("سناریوی مطلوب فرضی", signedPct(p.best_pct), money(p.best_pct), p.best_pct > 0 ? "up" : ""));
+  stats.append(pfStat("سناریوی نامطلوب فرضی", signedPct(p.worst_pct), money(p.worst_pct), p.worst_pct < 0 ? "down" : ""));
   const finalMoney = (pctVal) => d.currency === "TMN" && d.budget_tmn != null
     ? fmtToman(d.budget_tmn * (1 + pctVal / 100)) : fmtUsdt(d.budget_usdt * (1 + pctVal / 100));
   stats.append(pfStat("ارزش سبد پس از " + horizonText(d) + " (انتظار)", finalMoney(p.expected_pct),
@@ -979,15 +982,15 @@ function renderPortfolioCard(d, p) {
   card.append(stats);
 
   if (!p.positions.length) {
-    card.append(el("div", "note", "با این مبلغ ارزی قابل خرید نیست (کمتر از حداقل سفارش والکس) یا امروز ارزی واجد شرایط نیست؛ کل مبلغ در تتر می‌ماند."));
+    card.append(el("div", "note", "با این مبلغ موقعیتی قابل محاسبه نیست یا ارزی واجد شرایط نیست؛ کل مبلغ در تتر می‌ماند."));
     return card;
   }
 
   const wrap = el("div", "tablewrap");
   const table = el("table", "gtable");
   const hr = el("tr");
-  ["ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + horizonText(d) + ")", "سهم از مبلغ", "مبلغ خرید", "مقدار", "سود انتظار (قیمت هدف)", "سقف محتمل (p90)", "کف محتمل (p10)", "سابقه برد", "ورود و خروج"].forEach((h, k) => {
-    hr.append(el("th", (k >= 1 && k <= 8) || k === 10 ? "num" : "", h));
+  ["ارز", "جهت", "قیمت (USDT)", "قیمت میانه پس از " + horizonText(d), "سهم از مبلغ", "مبلغ موقعیت", "مقدار فرضی", "تغییر میانه قیمت", "سقف قیمت (p90)", "کف قیمت (p10)", "سابقه برد", "ورود و خروج"].forEach((h, k) => {
+    hr.append(el("th", (k >= 2 && k <= 9) || k === 11 ? "num" : "", h));
   });
   table.append(hr);
   p.positions.forEach(x => {
@@ -997,10 +1000,15 @@ function renderPortfolioCard(d, p) {
     a.href = "#"; a.title = "تحلیل " + x.base;
     a.addEventListener("click", (ev) => { ev.preventDefault(); analyzeFromUpside(x.base); });
     name.append(a);
-    const buy = el("a", "note", "خرید در والکس ↗");
-    buy.href = wallexTradeUrl(x.base); buy.target = "_blank"; buy.rel = "noopener noreferrer";
-    buy.classList.add("block");
-    name.append(buy); name.append(whyButton(x, false)); tr.append(name);
+    const short = x.direction === "short";
+    if (!short) {
+      const buy = el("a", "note", "خرید اسپات در والکس ↗");
+      buy.href = wallexTradeUrl(x.base); buy.target = "_blank"; buy.rel = "noopener noreferrer";
+      buy.classList.add("block");
+      name.append(buy);
+    }
+    name.append(whyButton(x, short)); tr.append(name);
+    tr.append(el("td", short ? "down" : "up", short ? "شورت" : "لانگ"));
     tr.append(el("td", "num", fmtPrice(x.price)));
     const tgt = el("td", x.expected_pct > 0 ? "num up" : x.expected_pct < 0 ? "num down" : "num");
     tgt.append(el("b", "", fmtPrice(x.price * (1 + x.expected_pct / 100))));
@@ -1036,26 +1044,30 @@ function groupDigits(s) {
   return parts.length > 1 ? grouped + "." + parts.slice(1).join("").slice(0, 2) : grouped;
 }
 
+let portfolioRequest = 0;
 async function loadPortfolio() {
   const out = $("portfolioOut");
+  const requestId = ++portfolioRequest;
   const amount = $("pAmount").value.replace(/,/g, "").trim();
   const num = Number(amount);
   if (!amount || !isFinite(num) || num <= 0) {
+    $("pGo").disabled = false;
     out.replaceChildren(el("div", "card err", "مبلغ معتبر وارد کنید."));
     return;
   }
-  out.replaceChildren(el("div", "card", "در حال بررسی همه‌ی ارزهای والکس (حدود ۱۵ ثانیه)…"));
+  out.replaceChildren(el("div", "card", "در حال بررسی ارزهای والکس؛ این کار ممکن است کمی طول بکشد…"));
   $("pGo").disabled = true;
   try {
-    const q = new URLSearchParams({ amount: String(num), currency: $("pCurrency").value, filter: $("pFilter").value, ...horizonQuery($("pDays").value) });
+    const q = new URLSearchParams({ amount: String(num), currency: $("pCurrency").value, filter: $("pFilter").value, direction: $("pDirection").value, ...horizonQuery($("pDays").value) });
     const r = await fetch("/api/v1/portfolio?" + q);
     const d = await r.json();
+    if (requestId !== portfolioRequest) return;
     if (!r.ok) { out.replaceChildren(el("div", "card err", d.error || "خطا")); return; }
     renderPortfolio(d, out);
   } catch {
-    out.replaceChildren(el("div", "card err", "ارتباط با برنامه برقرار نشد."));
+    if (requestId === portfolioRequest) out.replaceChildren(el("div", "card err", "ارتباط با برنامه برقرار نشد."));
   } finally {
-    $("pGo").disabled = false;
+    if (requestId === portfolioRequest) $("pGo").disabled = false;
   }
 }
 
@@ -1227,7 +1239,7 @@ $("uRefresh").addEventListener("click", loadUpside);
 $("dRefresh").addEventListener("click", loadDownside);
 $("pGo").addEventListener("click", loadPortfolio);
 $("mRefresh").addEventListener("click", () => loadMacro(true));
-["pCurrency", "pDays", "pFilter"].forEach(id => $(id).addEventListener("change", loadPortfolio));
+["pCurrency", "pDays", "pFilter", "pDirection"].forEach(id => $(id).addEventListener("change", loadPortfolio));
 $("pAmount").addEventListener("input", (e) => { e.target.value = groupDigits(e.target.value); });
 $("pAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); loadPortfolio(); } });
 

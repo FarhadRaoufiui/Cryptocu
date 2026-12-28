@@ -1,4 +1,4 @@
-"""Market screens: upside / downside coins, and the three buy portfolios."""
+"""Market screens: upside / downside coins and hypothetical portfolios."""
 import requests
 from flask import Blueprint, jsonify, request
 
@@ -15,6 +15,7 @@ _DRIFTS = ("trend", "none")
 _FILTERS = ("strict", "any")
 _screen_caches = {"up": TTLCache(SCREEN_TTL), "down": TTLCache(SCREEN_TTL)}
 _portfolio_cache = TTLCache(SCREEN_TTL)
+_PORTFOLIO_DIRECTIONS = ("long", "short", "both")
 
 
 def drift_arg():
@@ -83,11 +84,13 @@ def api_downside():
 
 @bp.get("/portfolio")
 def api_portfolio():
-    """Three buy portfolios (aggressive / balanced / low-risk) for a Toman or USDT budget.
+    """Three hypothetical portfolios for a Toman or USDT budget.
 
-    filter=any (default) uses every Ichimoku-bullish coin, the same screen as /api/v1/upside
-    with filter=any; filter=strict applies the same conditions as the upside tab. The screen
-    is cached per (days, hours, drift, filter); the budget is not."""
+    Direction selects the existing upside, downside, or both screens. The screen
+    is cached by horizon, drift, filter and direction; the budget is not."""
+    direction = request.args.get("direction", "long").lower()
+    if direction not in _PORTFOLIO_DIRECTIONS:
+        raise ApiError("جهت معامله باید long، short یا both باشد.", 400)
     currency = request.args.get("currency", "TMN").upper()
     currency = {"TOMAN": "TMN", "IRT": "TMN", "USD": "USDT"}.get(currency, currency)
     if currency not in ("TMN", "USDT"):
@@ -103,13 +106,21 @@ def api_portfolio():
     except ValueError as e:
         raise ApiError(str(e), 422)
 
-    key = (days, hours, drift, filt)
+    key = (days, hours, drift, filt, direction)
     try:
         data = _portfolio_cache.get(key)
         if data is None:
             markets = wallex.get_markets()
-            rows, skipped, errors = upside_screen(markets, drift=drift, days=days,
-                                                  strict=(filt == "strict"), hours=hours)
+            dirs = ("up", "down") if direction == "both" else (("down",) if direction == "short" else ("up",))
+            def run_screen(d):
+                kwargs = dict(drift=drift, days=days, strict=(filt == "strict"), hours=hours)
+                if direction != "long":
+                    kwargs["direction"] = d
+                return upside_screen(markets, **kwargs)
+            results = [run_screen(d) for d in dirs]
+            rows = results[0][0] if direction != "both" else (results[0][0], results[1][0])
+            skipped = sum(x[1] for x in results)
+            errors = sum(x[2] if isinstance(x[2], int) else len(x[2]) for x in results)
             mkt = {sym: {"minNotional": m.get("minNotional"), "minQty": m.get("minQty"),
                          "stepSize": m.get("stepSize")}
                    for sym, m in markets.items() if m.get("quoteAsset") == "USDT"}
@@ -119,9 +130,15 @@ def api_portfolio():
     except requests.RequestException:
         raise ApiError("دریافت قیمت‌ها از والکس ناموفق بود. دوباره تلاش کنید.", 502)
     try:
-        out = build_portfolios(rows, amount, currency, rate, mkt, days=days, hours=hours)
+        if direction == "long":
+            out = build_portfolios(rows, amount, currency, rate, mkt, days=days, hours=hours)
+        else:
+            out = build_portfolios(rows, amount, currency, rate, mkt, days=days, hours=hours,
+                                   direction={"short": "down", "both": "both"}[direction])
     except ValueError as e:
         raise ApiError(str(e), 422)
-    out.update(drift=drift, filter=filt, total=len(rows), screened=len(rows) + skipped, errors=errors,
+    out.update(direction=direction, drift=drift, filter=filt,
+               total=(sum(len(x) for x in rows) if direction == "both" else len(rows)),
+               screened=(sum(len(x) for x in rows) + skipped if direction == "both" else len(rows) + skipped), errors=errors,
                horizons=list(HORIZONS), intraday_horizons=list(INTRADAY_HORIZONS))
     return jsonify(out)

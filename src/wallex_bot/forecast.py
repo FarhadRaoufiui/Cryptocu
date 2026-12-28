@@ -1,11 +1,13 @@
-"""Probabilistic 7-day price forecast from past daily closes.
+"""Probabilistic price forecast from past closes at a consistent interval.
 
-Method: moving-block bootstrap (block=5 days) of recent daily log returns,
+Method: moving-block bootstrap (block=5 candles) of recent log returns,
 demeaned (zero drift), so the forecast is a spread around today's price, not a
 trend call. Block resampling keeps short-term autocorrelation, which gives
 tighter bands at the same ~80% coverage than iid resampling.
 
-Output: percentile bands (p10, p50, p90) for each of the next 7 days.
+Output: percentile bands (p10, p50, p90) for each forecast candle. The
+historical ``day`` output key is a one-based candle offset; its default
+seven-step horizon represents seven days only when closes are daily.
 
 This is a statistical range, not a prediction of direction. calibrate() checks
 whether the bands actually contain the outcome as often as they claim.

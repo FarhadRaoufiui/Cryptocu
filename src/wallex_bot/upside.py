@@ -1,4 +1,5 @@
-"""Screen many coins for potential upside over a chosen horizon (1, 3, 7 or 14 days).
+"""Screen many coins for potential upside over a chosen horizon (1, 3, 7 or 14 days,
+or 1, 4, 6 or 12 hours for intraday screens).
 
 For every coin it compares the target to today's price using:
   - Ichimoku verdict + its historical hit rate at the same horizon (signal_engine)
@@ -24,11 +25,11 @@ RSI_RANGE_DOWN = (30, 60)    # bearish: mirror
 
 
 HORIZONS = (1, 3, 7, 14)        # days
-INTRADAY_HORIZONS = (4, 6, 12)  # hours, from hourly candles
+INTRADAY_HORIZONS = (1, 4, 6, 12)  # hours, from hourly candles
 INTRADAY_CANDLES = 720          # hourly candles fetched (30 days)
-MIN_CANDLES = 200               # forecast needs ~90 days of volatility history
+MIN_CANDLES = 200               # forecast uses up to 90 bars of volatility history
 MAX_HORIZON = max(HORIZONS + INTRADAY_HORIZONS)
-# forecast() uses a 90-day return window; horizon must fit inside it.
+# forecast() uses a 90-bar return window; horizon must fit inside it.
 
 
 def drift_pct(closes, days, period):
@@ -61,7 +62,7 @@ def screen_one(symbol, base, fa, candles, days=7, drift="none", strict=True, dir
     direction "up" keeps bullish coins; "down" keeps bearish ones (likely to fall).
     drift "none" is the default: in a 13-week rolling back-test, extrapolating the
     recent daily trend made the expected move worse (MAE 7.4 -> 10.3 for bullish coins).
-    When `hours` is given (4, 6 or 12), `candles` are hourly bars and the horizon is
+    When `hours` is given (1, 4, 6 or 12), `candles` are hourly bars and the horizon is
     measured in hours instead of days.
     """
     down = direction == "down"

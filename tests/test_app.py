@@ -288,12 +288,12 @@ def test_screen_passes_direction_and_defaults(client, screen, ep, direction):
     assert screen == [dict(drift="none", days=7, hours=None, strict=True, direction=direction)]
     assert d["total"] == 30 and d["screened"] == 35 and len(d["rows"]) == 20
     assert d["horizons"] == [1, 3, 7, 14]
-    assert d["intraday_horizons"] == [4, 6, 12]
+    assert d["intraday_horizons"] == [1, 4, 6, 12]
     assert d["days"] == 7 and d["hours"] is None and d["unit"] == "day"
 
 
 @pytest.mark.parametrize("ep,direction", [("upside", "up"), ("downside", "down")])
-@pytest.mark.parametrize("hours", [4, 6, 12])
+@pytest.mark.parametrize("hours", [1, 4, 6, 12])
 def test_screen_accepts_hour_horizons(client, screen, ep, direction, hours):
     d = client.get(f"/api/v1/{ep}?hours={hours}").get_json()
     assert screen == [dict(drift="none", days=None, hours=hours, strict=True, direction=direction)]
@@ -323,12 +323,15 @@ def test_screen_is_cached_per_settings(client, screen):
     assert len(screen) == 1
     client.get("/api/v1/upside?days=3")
     assert len(screen) == 2
-    client.get("/api/v1/upside?hours=4")
+    client.get("/api/v1/upside?hours=1")
     assert len(screen) == 3
-    client.get("/api/v1/upside?hours=4")
+    client.get("/api/v1/upside?hours=1")
     assert len(screen) == 3
     client.get("/api/v1/upside?hours=12")
     assert len(screen) == 4
+    client.get("/api/v1/upside?hours=4")
+    client.get("/api/v1/upside?days=1")
+    assert len(screen) == 6
 
 
 def test_screen_cache_expires_after_five_minutes(client, screen, monkeypatch):
@@ -380,10 +383,10 @@ def test_portfolio_ok_converts_rate_and_keeps_only_usdt_markets(client, portfoli
     assert r.status_code == 200
     assert portfolio["build"] == [("1000000", "TMN", 100000.0, ["BTCUSDT"], 7, None)]
     assert d["total"] == 1 and d["screened"] == 3 and d["drift"] == "none"
-    assert d["horizons"] == [1, 3, 7, 14] and d["intraday_horizons"] == [4, 6, 12]
+    assert d["horizons"] == [1, 3, 7, 14] and d["intraday_horizons"] == [1, 4, 6, 12]
 
 
-@pytest.mark.parametrize("hours", [4, 6, 12])
+@pytest.mark.parametrize("hours", [1, 4, 6, 12])
 def test_portfolio_accepts_hour_horizons(client, portfolio, hours):
     r = client.get(f"/api/v1/portfolio?amount=100&currency=usdt&hours={hours}")
     d = r.get_json()
@@ -442,6 +445,26 @@ def test_portfolio_direction_validation_and_cache_isolation(client, monkeypatch)
         assert data["direction"] == direction
         assert data["errors"] == (4 if direction == "both" else 2)
     assert calls == ["up", "down", "up", "down"]
+
+
+@pytest.mark.parametrize("direction,expected", [
+    ("long", ["up"]), ("short", ["down"]), ("both", ["up", "down"]),
+])
+def test_portfolio_one_hour_respects_direction_and_cache(client, monkeypatch, direction, expected):
+    calls = []
+    monkeypatch.setattr(wc, "get_markets", lambda: {})
+
+    def fake_screen(markets, **kwargs):
+        calls.append((kwargs.get("direction", "up"), kwargs["hours"], kwargs["days"]))
+        return [], 0, 0
+
+    monkeypatch.setattr(sc, "upside_screen", fake_screen)
+    for _ in range(2):
+        response = client.get(f"/api/v1/portfolio?amount=100&currency=USDT&hours=1&direction={direction}")
+        assert response.status_code == 200
+        assert response.get_json()["hours"] == 1
+        assert response.get_json()["days"] is None
+    assert calls == [(d, 1, None) for d in expected]
 
 
 def test_portfolio_both_returns_long_and_short_with_one_budget(client, monkeypatch):

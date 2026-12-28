@@ -102,6 +102,11 @@ def screen_one(symbol, base, fa, candles, days=7, drift="none", strict=True, dir
     price = closes[-1]
     adv_full = advise(candles, ich=out, pa=pa_full)
     potential = hist * max(0.0, (1 - p10 / price) if down else (p90 / price - 1))
+    trade_plan_data = plan(price, pa_full, direction, p90=p90, p10=p10)
+    stop_pct = abs(float((trade_plan_data or {}).get("stop_pct") or 0))
+    # Size leverage from the same downside estimate used by the trade plan. Keep a
+    # minimum risk cushion and cap it at 10x; this is sizing guidance, not a promise.
+    leverage = max(1, min(10, int(1 / max(0.10, 2 * stop_pct / 100))))
     return {
         "symbol": symbol, "base": base, "fa": fa, "price": price,
         "days": None if hours is not None else days, "hours": hours,
@@ -114,7 +119,9 @@ def screen_one(symbol, base, fa, candles, days=7, drift="none", strict=True, dir
         # historical chance of the expected move at this horizon times the room still
         # available (p90 above price for "up", p10 below price for "down"); zero if none
         "potential": potential,
-        "plan": plan(price, pa_full, direction, p90=p90, p10=p10),
+        "plan": trade_plan_data,
+        "leverage": leverage,
+        "leverage_label": f"{leverage}x (بر پایه‌ی فاصله‌ی حدضرر و نوسان برآوردی)",
         "advice": advice_summary(adv_full),
         "explain": explain(out, r, pa, prob, hist, adv_full, potential, down, strict, bars, hours is not None),
     }

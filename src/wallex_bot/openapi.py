@@ -6,7 +6,7 @@ _SYMBOL = {"name": "symbol", "in": "query", "required": True,
 _RESOLUTION = {"name": "resolution", "in": "query", "required": False,
                "description": "Candle timeframe.",
                "schema": {"type": "string", "default": "1D",
-                          "enum": ["1", "15", "60", "240", "480", "720", "1D", "2D", "3D"]}}
+                           "enum": ["10", "1", "15", "60", "240", "480", "720", "1D", "2D", "3D"]}}
 
 
 def _ichimoku(name, lo, hi, default):

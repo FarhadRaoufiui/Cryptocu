@@ -1,6 +1,31 @@
 const $ = (id) => document.getElementById(id);
 const LABEL = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی / بدون روند مشخص" };
 
+function loadLandingSummary() {
+  fetch("/api/v1/landing-summary").then(r => r.json()).then(d => {
+    const renderVolume = (id, rows) => {
+      const out = $(id); out.replaceChildren();
+      rows.forEach((x, i) => {
+        const card = el("div", "report-item");
+        card.append(el("b", "", (i + 1) + ". " + (x.fa || x.base)));
+        card.append(el("small", "", x.symbol + " · حجم ۲۴ ساعت: " + fmt(x.volume)));
+        out.append(card);
+      });
+    };
+    renderVolume("buyVolume", d.buy_volume || []);
+    renderVolume("sellVolume", d.sell_volume || []);
+    const news = $("macroHeadlines"); news.replaceChildren();
+    (d.headlines || []).slice(0, 4).forEach(x => {
+      const card = el("a", "news-card", x.title || "خبر بدون عنوان");
+      card.href = x.link || "#"; card.target = "_blank"; card.rel = "noopener noreferrer";
+      card.append(el("small", "", x.source || "منبع نامشخص")); news.append(card);
+    });
+  }).catch(() => {
+    ["buyVolume", "sellVolume", "macroHeadlines"].forEach(id => { $(id).textContent = "گزارش فعلاً در دسترس نیست."; });
+  });
+}
+loadLandingSummary();
+
 let coinCatalog = [];
 fetch("/api/v1/symbols-meta").then(r => r.json()).then(list => {
   coinCatalog = list;
@@ -880,7 +905,7 @@ async function loadScreen(down) {
   } else {
     const table = el("table", "gtable");
     const head = el("tr");
-    ["#", "ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + horizonText(d) + ")", "امتیاز ایچیموکو", "RSI", "پرایس‌اکشن", "نظر ترکیبی", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + horizonText(d) + ")", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", (down ? "ورود/خروج (فروش)" : "ورود و خروج"), ""].forEach((h, k) => {
+     ["#", "ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + horizonText(d) + ")", "امتیاز ایچیموکو", "RSI", "پرایس‌اکشن", "نظر ترکیبی", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + horizonText(d) + ")", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", "اهرم پیشنهادی", (down ? "ورود/خروج (فروش)" : "ورود و خروج"), ""].forEach((h, k) => {
       head.append(el("th", k >= 2 && k <= 13 ? "num" : "", h));
     });
     table.append(head);
@@ -916,8 +941,9 @@ async function loadScreen(down) {
         td.append(el("div", "note", "→ " + targetPrice(x.price, v)));
         tr.append(td);
       });
-      tr.append(el("td", "num", (x.potential * 100).toFixed(0)));
-      tr.append(planCell(x.plan));
+       tr.append(el("td", "num", (x.potential * 100).toFixed(0)));
+       tr.append(el("td", "num", (x.leverage || 1) + "x"));
+       tr.append(planCell(x.plan));
       const act = el("td", "");
       const btn = el("button", "", "تحلیل");
       btn.type = "button"; btn.style.cssText = "padding:4px 12px;font-size:12px;";

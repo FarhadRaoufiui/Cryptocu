@@ -11,33 +11,17 @@ This is a screen on past behaviour, not a promise of profit.
 """
 from concurrent.futures import ThreadPoolExecutor
 
+from wallex_bot.advice import advise, summary as advice_summary
 from wallex_bot.forecast import forecast
+from wallex_bot.indicators import RSI_PERIOD, rsi  # noqa: F401 (rsi is re-exported)
 from wallex_bot.price_action import analyze as price_action
 from wallex_bot.signal_engine import analyze, verdict_probability
 from wallex_bot.trade_plan import plan
 from wallex_bot.wallex_client import get_candles
 
-RSI_PERIOD = 14
 RSI_RANGE_UP = (40, 70)      # bullish: momentum present but not overbought
 RSI_RANGE_DOWN = (30, 60)    # bearish: mirror
 
-
-def rsi(closes, period=RSI_PERIOD):
-    """Wilder's RSI of the last close, or None with too little data."""
-    if len(closes) <= period:
-        return None
-    gains = losses = 0.0
-    for i in range(1, period + 1):
-        d = closes[i] - closes[i - 1]
-        gains += max(d, 0)
-        losses += max(-d, 0)
-    gains /= period
-    losses /= period
-    for i in range(period + 1, len(closes)):
-        d = closes[i] - closes[i - 1]
-        gains = (gains * (period - 1) + max(d, 0)) / period
-        losses = (losses * (period - 1) + max(-d, 0)) / period
-    return 100.0 if losses == 0 else 100 - 100 / (1 + gains / losses)
 
 HORIZONS = (1, 3, 7, 14)        # days
 MIN_CANDLES = 200               # forecast needs ~90 days of volatility history
@@ -122,6 +106,7 @@ def screen_one(symbol, base, fa, candles, days=7, drift="none", strict=True, dir
         # available (p90 above price for "up", p10 below price for "down"); zero if none
         "potential": hist * max(0.0, (1 - p10 / price) if down else (p90 / price - 1)),
         "plan": plan(price, pa_full, direction, p90=p90, p10=p10),
+        "advice": advice_summary(advise(candles, ich=out, pa=pa_full)),
     }
 
 

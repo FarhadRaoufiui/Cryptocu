@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 import requests
 from flask import Flask, Response, jsonify, render_template, request
 
+from wallex_bot.advice import advise
 from wallex_bot.openapi import SPEC
 from wallex_bot.candle_patterns import scan_series
 from wallex_bot.forecast import calibrate, forecast
@@ -360,6 +361,29 @@ def api_price_action():
     out["plan"] = None if out["bias"] == "neutral" else trade_plan(
         out["price"], out, "down" if out["bias"] == "bearish" else "up")
     out["candles"] = [{"t": c["t"], "o": c["o"], "h": c["h"], "l": c["l"], "c": c["c"]} for c in out["candles"]]
+    return jsonify(out)
+
+
+@app.get("/api/v1/advice")
+def api_advice():
+    """One combined verdict: Ichimoku, price action, Fibonacci, candle patterns and RSI."""
+    sym = normalize(request.args.get("symbol", ""))
+    res = res_arg()
+    if res is None:
+        return jsonify({"error": "تایم‌فریم نامعتبر است."}), 400
+    if not sym:
+        return jsonify({"error": "نماد را وارد کنید."}), 400
+    try:
+        known = symbols()
+        if sym not in known:
+            return jsonify({"error": f"نماد «{sym}» در والکس پیدا نشد."}), 404
+        out = advise(get_candles(sym, res, count=400))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 422
+    except (requests.RequestException, RuntimeError):
+        return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+    out["symbol"] = sym
+    out["name"] = known[sym]["fa"]
     return jsonify(out)
 
 

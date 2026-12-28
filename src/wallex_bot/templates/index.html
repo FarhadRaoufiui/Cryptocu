@@ -199,6 +199,7 @@
     <label><input type="checkbox" name="opt" value="fc"> پیش‌بینی ۷ روز آینده</label>
     <label><input type="checkbox" name="opt" value="tl"> خط روند و کانال</label>
     <label><input type="checkbox" name="opt" value="pa"> پرایس‌اکشن (ساختار، سطوح، Sweep)</label>
+    <label><input type="checkbox" name="opt" value="adv"> نظر ترکیبی (همه‌ی روش‌ها با هم)</label>
   </div>
 
   <div id="ichOpts" class="opts">
@@ -433,6 +434,34 @@ function render(d, out) {
 }
 
 const NEWS_LABEL = { positive: "مثبت", negative: "منفی", neutral: "خنثی", no_news: "خبری یافت نشد" };
+
+// Combined verdict (advice.py): ichimoku, price action, fibonacci, candle patterns and RSI.
+const DIR_FA = { up: "صعودی", down: "نزولی" };
+function renderAdvice(d, out) {
+  out.replaceChildren();
+  const top = el("div", "card verdict");
+  const left = el("div");
+  left.append(el("div", "sym", d.symbol + (d.name ? " · " + d.name : "")), el("div", "price", "قیمت: " + fmtPrice(d.price) + " USDT"));
+  const label = d.direction ? DIR_FA[d.direction] : d.abstain ? "بدون جهت (قیمت دور از ابر ایچیموکو)" : "خنثی / بدون جهت مشخص";
+  top.append(left, el("div", "badge " + (d.direction === "up" ? "bullish" : d.direction === "down" ? "bearish" : "neutral"), label));
+  out.append(top);
+
+  const sc = el("div", "card");
+  sc.append(el("div", "", "امتیاز ترکیبی: " + (d.score >= 0 ? "+" : "") + d.score.toFixed(2) +
+    " (بازه‌ی −۱ تا ۱؛ مثبت = صعودی) · " + d.agree + " از " + d.methods + " روش هم‌جهت" +
+    (d.abstain ? " · جهت به‌دلیل فاصله‌ی زیاد از ابر اعلام نشد" : "")));
+  const ul = el("ul");
+  d.reasons.forEach(r => {
+    const li = el("li");
+    const cls = r.vote > 0.2 ? "p-pos" : r.vote < -0.2 ? "p-neg" : "p-zero";
+    li.append(el("span", "", r.text), el("span", cls, (r.vote > 0 ? "+" : "") + r.vote.toFixed(2)));
+    ul.append(li);
+  });
+  sc.append(ul);
+  sc.append(el("div", "note", "وزن‌ها: ایچیموکو ۲، پرایس‌اکشن ۱٫۵، فیبوناچی ۱٫۵، الگوهای کندلی ۱، RSI ۰٫۵. این وزن‌ها هنوز با بک‌تست تنظیم نشده‌اند؛ آماری است، نه توصیه‌ی معامله."));
+  out.append(sc);
+  if (d.plan) out.append(planCard(d.plan));
+}
 
 function renderNews(d, out) {
   const f = d.final, n = d.news, s = n.summary;
@@ -811,6 +840,7 @@ const OPTS = {
   fc:   { label: "پیش‌بینی ۷ روز آینده",  url: "/api/v1/forecast",     fn: renderForecast },
   tl:   { label: "خط روند و کانال",       url: "/api/v1/lines",        fn: renderLines, wide: true },
   pa:   { label: "پرایس‌اکشن",            url: "/api/v1/price-action", fn: renderPriceAction, wide: true },
+  adv:  { label: "نظر ترکیبی",            url: "/api/v1/advice",       fn: renderAdvice, wide: true },
 };
 
 const optBoxes = () => [...document.querySelectorAll("input[name=opt]")];
@@ -1009,8 +1039,8 @@ async function loadScreen(down) {
   } else {
     const table = el("table", "gtable");
     const head = el("tr");
-    ["#", "ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "امتیاز ایچیموکو", "RSI", "پرایس‌اکشن", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", (down ? "ورود/خروج (فروش)" : "ورود و خروج"), ""].forEach((h, k) => {
-      head.append(el("th", k >= 2 && k <= 12 ? "num" : "", h));
+    ["#", "ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "امتیاز ایچیموکو", "RSI", "پرایس‌اکشن", "نظر ترکیبی", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", (down ? "ورود/خروج (فروش)" : "ورود و خروج"), ""].forEach((h, k) => {
+      head.append(el("th", k >= 2 && k <= 13 ? "num" : "", h));
     });
     table.append(head);
     d.rows.forEach((x, k) => {
@@ -1032,6 +1062,11 @@ async function loadScreen(down) {
       const paAligned = x.pa_bias === (down ? "bearish" : "bullish");
       const paContra = x.pa_bias === (down ? "bullish" : "bearish");
       tr.append(el("td", paAligned ? "num up" : paContra ? "num down" : "num", paFa));
+      const adv = x.advice || {};
+      const advAligned = adv.direction === (down ? "down" : "up");
+      const advOpp = adv.direction && !advAligned;
+      const advTxt = adv.direction ? DIR_FA[adv.direction] + " · " + adv.agree + "/" + adv.methods : adv.abstain ? "بدون جهت (دور از ابر)" : "خنثی";
+      tr.append(el("td", advAligned ? "num up" : advOpp ? "num down" : "num", advTxt));
       tr.append(el("td", "num", x.hist_pct.toFixed(0) + "٪ (" + x.hist_n + " نمونه)" +
         ($(P + "Filter").value === "any" && x.hist_pct <= 50 ? " · بدون لبه" : "")));
       const cls = (v) => v > 0 ? "num up" : v < 0 ? "num down" : "num";
@@ -1113,7 +1148,7 @@ function renderPortfolio(d, out) {
   out.append(el("p", "note",
     "روش: برای همه‌ی ارزهای والکس حکم ایچیموکو (کندل روزانه) و سابقه‌ی همان حکم در گذشته‌ی خود آن ارز در افق انتخابی حساب می‌شود؛ فقط ارزهای صعودی می‌مانند. " +
     "«سود انتظار» میانه‌ی پیش‌بینی با ادامه‌ی روند اخیر است و «سقف p90 / کف p10» کران‌های ۸۰٪ بازه‌ی نوسان‌اند. " +
-    "جسورانه: تا ۴ ارز با بیشترین پتانسیل، بدون ذخیره‌ی نقد. منطقی: بهترین نسبت پتانسیل به ریسک، سقف ۲۵٪ برای هر ارز و ۱۰٪ ذخیره. " +
+    "پرریسک: تا ۴ ارز با بیشترین پتانسیل، بدون ذخیره‌ی نقد. منطقی: بهترین نسبت پتانسیل به ریسک، سقف ۲۵٪ برای هر ارز و ۱۰٪ ذخیره. " +
     "کم‌ریسک‌ترین: بالاترین سابقه‌ی برد با کم‌ترین کف محتمل، حداکثر ۸ ارز، سقف ۱۵٪ برای هر ارز و ۳۰٪ ذخیره. " +
     "ذخیره به تتر می‌ماند. مقدار خرید به گام مجاز والکس گرد می‌شود و خریدهای زیر حداقل سفارش حذف و به بقیه یا ذخیره منتقل می‌شوند. " +
     "کارمزد معامله در محاسبه نیامده. این یک غربال آماری روی داده‌ی گذشته است، نه توصیه‌ی خرید یا تضمین سود."));

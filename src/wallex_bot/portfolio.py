@@ -14,7 +14,7 @@ not a promise of profit.
 import math
 
 PROFILES = ("aggressive", "balanced", "low_risk")
-LABELS = {"aggressive": "جسورانه", "balanced": "منطقی", "low_risk": "کم‌ریسک‌ترین"}
+LABELS = {"aggressive": "پرریسک", "balanced": "منطقی", "low_risk": "کم‌ریسک‌ترین"}
 DESCRIPTIONS = {
     "aggressive": "چند ارز با بیشترین پتانسیل؛ تمرکز بالا روی قوی‌ترین‌ها، بدون ذخیره‌ی نقد. سود بالقوه بیشتر، افت بالقوه هم بیشتر.",
     "balanced": "ارزهایی با بهترین نسبت پتانسیل به ریسک؛ سقف ۲۵٪ برای هر ارز و ۱۰٪ ذخیره‌ی نقد (تتر).",

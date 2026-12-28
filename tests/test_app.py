@@ -385,3 +385,14 @@ def test_portfolio_wallex_failure_is_502(client, monkeypatch):
         raise requests.ConnectionError()
     monkeypatch.setattr(appmod, "get_markets", down)
     assert client.get("/api/v1/portfolio?amount=100&currency=usdt").status_code == 502
+
+
+def test_advice_endpoint_returns_reasons_and_name(client):
+    d = client.get("/api/v1/advice?symbol=btc").get_json()
+    assert d["symbol"] == "BTCUSDT" and d["name"] == "بیت‌کوین"
+    assert {r["method"] for r in d["reasons"]} == {"ichimoku", "price_action", "fibonacci", "patterns", "rsi"}
+    assert d["direction"] in ("up", "down", None)
+
+
+def test_advice_unknown_symbol_is_404(client):
+    assert client.get("/api/v1/advice?symbol=zzz").status_code == 404

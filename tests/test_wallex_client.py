@@ -82,3 +82,11 @@ def test_get_candles_raises_when_status_not_ok(monkeypatch):
 
 def test_every_valid_resolution_has_a_duration():
     assert set(wc.RES_SECONDS) == wc.VALID_RESOLUTIONS
+
+
+def test_get_all_depth_uses_public_all_markets_endpoint(monkeypatch):
+    seen = []
+    monkeypatch.setattr(wc.requests, "get", lambda url, **kw: seen.append((url, kw)) or
+                        FakeResponse({"result": {"BTCUSDT": {"bid": [], "ask": []}}}))
+    assert wc.get_all_depth()["BTCUSDT"] == {"bid": [], "ask": []}
+    assert seen[0][0] == "https://api.wallex.ir/v2/depth/all"

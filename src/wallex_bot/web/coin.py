@@ -5,8 +5,11 @@ from flask import Blueprint, jsonify, request
 from wallex_bot import wallex_client as wallex
 from wallex_bot.advice import advise
 from wallex_bot.candle_patterns import scan_series
+from wallex_bot.cache import TTLCache
 from wallex_bot.daily_strategy import analyze_daily, backtest as daily_backtest
 from wallex_bot.forecast import calibrate, forecast
+from wallex_bot.landing import order_book_leaders
+from wallex_bot.news import fetch_macro_pool
 from wallex_bot.price_action import analyze as price_action
 from wallex_bot.signal_engine import analyze, parse_params
 from wallex_bot.trade_plan import plan as trade_plan
@@ -15,6 +18,7 @@ from wallex_bot.web.common import (MSG_WALLEX_DOWN, UPSTREAM_ERRORS, ApiError, k
                                    symbol_arg, symbols)
 
 bp = Blueprint("coin", __name__, url_prefix="/api/v1")
+_landing_volume_cache = TTLCache(60)
 
 
 def _candle_view(c):
@@ -42,28 +46,22 @@ def api_symbols_meta():
 
 @bp.get("/landing-summary")
 def api_landing_summary():
-    """Small, cached-friendly homepage report: volume leaders and macro headlines."""
+    """Visible order-book leaders and macro headlines, independently available."""
+    volume = _landing_volume_cache.get("leaders")
+    volume_error = None
+    if volume is None:
+        try:
+            volume = order_book_leaders(wallex.get_markets(), wallex.get_all_depth())
+            _landing_volume_cache.set("leaders", volume)
+        except (requests.RequestException, KeyError, TypeError, ValueError):
+            volume = {"buy_volume": [], "sell_volume": []}
+            volume_error = "دریافت سفارش‌های باز از والکس ناموفق بود."
     try:
-        markets = wallex.get_markets()
-        rows = []
-        for symbol, market in markets.items():
-            if market.get("quoteAsset") != "USDT":
-                continue
-            volume = next((market.get(k) for k in ("quoteVolume", "volume24h", "volume")
-                           if market.get(k) is not None), 0)
-            try:
-                volume = float(volume)
-            except (TypeError, ValueError):
-                volume = 0
-            rows.append({"symbol": symbol, "base": market.get("baseAsset", symbol),
-                         "fa": market.get("faBaseAsset", ""), "volume": volume})
-        rows.sort(key=lambda x: x["volume"], reverse=True)
-        from wallex_bot.news import fetch_macro_pool
         headlines, errors = fetch_macro_pool(limit=4)
-        return jsonify({"buy_volume": rows[:5], "sell_volume": rows[:5],
-                        "headlines": headlines[:4], "errors": errors})
     except UPSTREAM_ERRORS:
-        raise ApiError(MSG_WALLEX_DOWN, 502)
+        headlines, errors = [], ["دریافت اخبار ناموفق بود."]
+    return jsonify({**volume, "volume_error": volume_error,
+                    "headlines": headlines[:4], "errors": errors})
 
 
 @bp.get("/analyze")

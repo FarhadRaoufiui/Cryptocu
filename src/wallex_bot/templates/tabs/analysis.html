@@ -2,6 +2,9 @@
   <form id="f">
     <div class="coin-search">
       <input id="q" placeholder="نماد یا نام فارسی ارز را وارد کنید" autocomplete="off" autofocus aria-label="جست‌وجوی ارز">
+      <button type="button" id="filterOpen" class="filter-trigger" aria-label="فیلترهای تحلیل" aria-haspopup="dialog" aria-controls="filterDialog" title="فیلترهای تحلیل">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="1.8"/><circle cx="16" cy="12" r="1.8"/><circle cx="12" cy="17" r="1.8"/></svg>
+      </button>
       <div id="coinSuggestions" class="coin-suggestions" hidden role="listbox"></div>
     </div>
     <select id="tf" title="تایم‌فریم">
@@ -20,16 +23,29 @@
 
   <div id="chips" class="opts"></div>
 
-  <div class="opts">
-    <label class="all"><input type="checkbox" id="all"> همه</label>
-    <label><input type="checkbox" name="opt" value="ich" checked> تحلیل ایچیموکو</label>
-    <label><input type="checkbox" name="opt" value="news"> بررسی همراه با اخبار (شامل ایچیموکو)</label>
-    <label><input type="checkbox" name="opt" value="pat"> الگوی کندلی روی نمودار</label>
-    <label><input type="checkbox" name="opt" value="fc"> پیش‌بینی ۷ روز آینده</label>
-    <label><input type="checkbox" name="opt" value="tl"> خط روند و کانال</label>
-    <label><input type="checkbox" name="opt" value="pa"> پرایس‌اکشن (ساختار، سطوح، Sweep)</label>
-    <label><input type="checkbox" name="opt" value="adv"> نظر ترکیبی (همه‌ی روش‌ها با هم)</label>
-  </div>
+  <dialog id="filterDialog" class="filter-dialog" aria-labelledby="filterTitle" aria-describedby="filterDescription">
+    <div class="filter-dialog-head">
+      <div>
+        <h2 id="filterTitle">فیلترهای تحلیل</h2>
+        <p id="filterDescription">روش‌هایی را که می‌خواهید در تحلیل ببینید انتخاب کنید.</p>
+      </div>
+      <button type="button" id="filterClose" class="filter-close" aria-label="بستن">×</button>
+    </div>
+    <div class="filter-options">
+      <label class="filter-option filter-all"><input type="checkbox" id="all"> <span>انتخاب همه</span></label>
+      <label class="filter-option"><input type="checkbox" name="opt" value="ich" checked> <span>تحلیل ایچیموکو</span></label>
+      <label class="filter-option"><input type="checkbox" name="opt" value="news"> <span>بررسی همراه با اخبار (شامل ایچیموکو)</span></label>
+      <label class="filter-option"><input type="checkbox" name="opt" value="pat"> <span>الگوی کندلی روی نمودار</span></label>
+      <label class="filter-option"><input type="checkbox" name="opt" value="fc"> <span>پیش‌بینی ۷ روز آینده</span></label>
+      <label class="filter-option"><input type="checkbox" name="opt" value="tl"> <span>خط روند و کانال</span></label>
+      <label class="filter-option"><input type="checkbox" name="opt" value="pa"> <span>پرایس‌اکشن (ساختار، سطوح، Sweep)</span></label>
+      <label class="filter-option"><input type="checkbox" name="opt" value="adv"> <span>نظر ترکیبی (همه‌ی روش‌ها با هم)</span></label>
+    </div>
+    <div class="filter-actions">
+      <button type="button" id="filterSave">ذخیره فیلترها</button>
+      <button type="button" id="filterCancel">انصراف</button>
+    </div>
+  </dialog>
 
   <div id="ichOpts" class="opts">
     <label>تنکان (Tenkan): <input type="number" name="tenkan" value="9" min="2" max="100"></label>

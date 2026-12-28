@@ -586,27 +586,61 @@ const OPTS = {
 };
 
 const optBoxes = () => [...document.querySelectorAll("input[name=opt]")];
-$("all").addEventListener("change", (e) => { optBoxes().forEach(b => b.checked = e.target.checked); syncNewsOpts(); });
-optBoxes().forEach(b => b.addEventListener("change", () => {
-  $("all").checked = optBoxes().every(x => x.checked);
+const FILTER_STORAGE_KEY = "wallex-analysis-options-v1";
+function savedOptions() {
+  const boxes = optBoxes();
+  const defaults = boxes.filter(b => b.checked).map(b => b.value);
+  try {
+    const saved = JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY));
+    const allowed = new Set(boxes.map(b => b.value));
+    return Array.isArray(saved) && saved.every(v => typeof v === "string" && allowed.has(v))
+      ? saved : defaults;
+  } catch {
+    return defaults;
+  }
+}
+let appliedOptions = new Set(savedOptions());
+
+function syncDraftAll() {
+  const boxes = optBoxes();
+  const count = boxes.filter(b => b.checked).length;
+  $("all").checked = count === boxes.length;
+  $("all").indeterminate = count > 0 && count < boxes.length;
+}
+
+$("all").addEventListener("change", (e) => {
+  optBoxes().forEach(b => b.checked = e.target.checked);
+  syncDraftAll();
+});
+optBoxes().forEach(b => b.addEventListener("change", syncDraftAll));
+
+$("filterOpen").addEventListener("click", () => {
+  optBoxes().forEach(b => b.checked = appliedOptions.has(b.value));
+  syncDraftAll();
+  $("coinSuggestions").hidden = true;
+  $("filterDialog").showModal();
+});
+$("filterSave").addEventListener("click", () => {
+  appliedOptions = new Set(optBoxes().filter(b => b.checked).map(b => b.value));
+  try { localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify([...appliedOptions])); } catch { /* In-memory fallback. */ }
+  syncIchOpts();
   syncNewsOpts();
-}));
+  $("filterDialog").close();
+});
+["filterCancel", "filterClose"].forEach(id => $(id).addEventListener("click", () => $("filterDialog").close()));
 
 const selected = [];   // chosen coins, e.g. ["BTC", "XAUT"]
 
 const ichInputs = () => [...document.querySelectorAll("#ichOpts input")];
 const ichQuery = () => ichInputs().map(i => "&" + i.name + "=" + encodeURIComponent(i.value)).join("");
 $("ichReset").addEventListener("click", () => ichInputs().forEach(i => i.value = i.defaultValue));
-$("all").addEventListener("change", syncIchOpts);
-optBoxes().forEach(b => b.addEventListener("change", syncIchOpts));
-
 function syncIchOpts() {
-  const on = optBoxes().some(b => (b.value === "ich" || b.value === "news") && b.checked);
+  const on = appliedOptions.has("ich") || appliedOptions.has("news");
   $("ichOpts").hidden = !on;
 }
 
 function syncNewsOpts() {
-  const on = optBoxes().some(b => b.value === "news" && b.checked);
+  const on = appliedOptions.has("news");
   $("newsOpts").hidden = !on;
   if (on && !$("newsSources").dataset.loaded) loadNewsSources();
 }
@@ -747,7 +781,7 @@ $("f").addEventListener("submit", async (e) => {
   e.preventDefault();
   addCoin();
   if (!selected.length) return;
-  const picked = optBoxes().filter(b => b.checked).map(b => b.value);
+  const picked = [...appliedOptions];
   const host = $("sections"); host.replaceChildren();
   if (!picked.length) { host.append(el("div", "card err", "حداقل یک گزینه را تیک بزن.")); return; }
   // the news option already includes the Ichimoku verdict, so skip the plain one
@@ -1253,3 +1287,5 @@ document.querySelectorAll(".help-btn").forEach(btn => {
     btn.textContent = open ? "بستن راهنما" : "راهنما";
   });
 });
+syncIchOpts();
+syncNewsOpts();

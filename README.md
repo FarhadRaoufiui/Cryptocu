@@ -14,22 +14,25 @@ A local web app (Flask) that analyzes and screens crypto markets listed on the [
 
 ### Features
 
-The UI has four tabs (details in [docs/tabs/](docs/tabs/README.md), written in Persian):
+The UI has five tabs (details in [docs/tabs/](docs/tabs/README.md), written in Persian):
 
 | Tab | What it does | Endpoint |
 |---|---|---|
-| Coin analysis | Ichimoku-based bullish/bearish/neutral outlook, candlestick patterns, trendlines, price action, news sentiment and a 7-day probabilistic forecast | `/api/v1/analyze`, `/api/v1/patterns`, `/api/v1/forecast`, `/api/v1/lines`, `/api/v1/price-action`, `/api/v1/analyze-news` |
-| Future gainers | Screens all markets for coins likely to rise over 7 days | `/api/v1/upside` |
+| Coin analysis | Ichimoku-based bullish/bearish/neutral outlook, candlestick patterns, trendlines, price action, Fibonacci retracement/extension, news sentiment, a 7-day probabilistic forecast, a combined verdict (Ichimoku + price action + Fibonacci + patterns + RSI) and an entry / target / stop plan | `/api/v1/analyze`, `/api/v1/advice`, `/api/v1/patterns`, `/api/v1/forecast`, `/api/v1/lines`, `/api/v1/price-action`, `/api/v1/analyze-news` |
+| Future gainers | Screens all markets for coins likely to rise over 7 days, with a combined verdict and entry / target / stop plan per coin | `/api/v1/upside` |
 | Future losers | The mirror screen: coins likely to fall | `/api/v1/downside` |
-| Portfolio | Turns a budget (Toman or USDT) into three buy portfolios: aggressive, balanced and low-risk | `/api/v1/portfolio` |
+| Portfolio | Turns a budget (Toman or USDT) into three buy portfolios: aggressive (پرریسک), balanced (منطقی) and low-risk (کم‌ریسک‌ترین) | `/api/v1/portfolio` |
+| Dollar & gold | Estimates the dollar (USDT/TMN) and gold (PAXG/USDT, PAXG/TMN) for 1, 3, 6 and 12 months ahead: trend, RSI, volatility band, news sentiment and an entry / target / stop plan per horizon | `/api/v1/macro` |
 
 Other details:
 - Ichimoku periods (Tenkan, Kijun, Senkou B, shift) are configurable.
-- News comes from Google News RSS, plus optional custom RSS feeds.
+- The combined verdict weighs Ichimoku (2.0), price action (1.5), Fibonacci (1.5), recent candle patterns (1.0) and RSI (0.5) into one direction; it abstains when price is far from the cloud.
+- News comes from Google News RSS, plus optional custom RSS feeds. The dollar & gold tab also reads Iranian news sites (IRNA, ISNA, Mehr, ...) for Persian headlines.
 - Screens and portfolios use RSI and price-action filters.
 - Portfolio positions respect each market's step size and minimum order size.
-- Results are cached in memory (5–10 minutes) and cleared on restart.
+- Results are cached in memory (5–10 minutes; the dollar & gold tab 10 minutes) and cleared on restart. The «به‌روزرسانی» button on that tab passes `refresh=1` to re-read news and prices, with a 15-second cooldown.
 - Other endpoints: `/api/v1/symbols`, `/api/v1/daily-strategy`, `/api/v1/news-sources`.
+- The dollar & gold drift shrinkage, news weights and thresholds are judgement calls and have not been backtested; treat them as statistical estimates, not predictions.
 
 ### API documentation
 
@@ -51,13 +54,17 @@ The code is a `src`-layout package. All modules below live in `src/wallex_bot/` 
 | `wallex_client.py` | Wallex public API client (markets and candles) |
 | `signal_engine.py`, `ichimoku.py` | Ichimoku calculation and outlook |
 | `candle_patterns.py`, `trendlines.py`, `price_action.py` | Pattern, trendline and price-action detection |
-| `forecast.py` | 7-day bootstrap forecast bands |
-| `news.py` | News fetching and headline sentiment |
-| `upside.py` | Gainers/losers screen |
+| `fibonacci.py`, `indicators.py` | Fibonacci retracement/extension levels and RSI |
+| `advice.py`, `consensus.py` | Combined verdict from Ichimoku, price action, Fibonacci, patterns and RSI |
+| `trade_plan.py` | Entry / target / stop plan from price-action levels and the forecast band |
+| `forecast.py` | 7-day bootstrap forecast bands (also used by the dollar & gold outlook) |
+| `news.py` | News fetching (coins, and macro headlines in English and Persian) and headline sentiment |
+| `upside.py` | Gainers/losers screen (includes the combined verdict and trade plan per row) |
 | `portfolio.py` | Budget-to-portfolio builder |
+| `macro.py` | Dollar and gold outlook for 1, 3, 6 and 12 months |
 | `backtest.py`, `daily_strategy.py` | Backtesting and daily strategy |
 | `templates/index.html`, `static/` | Front end and fonts |
-| `scripts/` | Command-line tools: `check.py`, `pattern_backtest.py`, `update_test_badge.py` (refreshes the test badge in this README) and research experiments (outputs go to the git-ignored `results/`) |
+| `scripts/` | Command-line tools: `check.py`, `pattern_backtest.py`, `advice_backtest.py`, `update_test_badge.py` (refreshes the test badge in this README), `build_pages.py` (GitHub Pages) and research experiments (outputs go to the git-ignored `results/`) |
 | `tests/` | Pytest test suite (pytest config lives in `pyproject.toml`) |
 
 ### Getting started
@@ -78,8 +85,8 @@ pytest
 ```
 
 <!-- TEST_STATUS:START -->
-![tests](https://img.shields.io/badge/tests-182%20passed-brightgreen)
-Last run: 2026-12-27 — 182 passed
+![tests](https://img.shields.io/badge/tests-219%20passed-brightgreen)
+Last run: 2026-12-28 — 219 passed
 <!-- TEST_STATUS:END -->
 
 To refresh the status above after a run:
@@ -108,22 +115,25 @@ python scripts/update_test_badge.py
 
 ### امکانات
 
-رابط کاربری چهار تب دارد (توضیح کامل هر تب در [docs/tabs/](docs/tabs/README.md)):
+رابط کاربری پنج تب دارد (توضیح کامل هر تب در [docs/tabs/](docs/tabs/README.md)):
 
 | تب | کاربرد | endpoint |
 |---|---|---|
-| تحلیل ارز | دید صعودی/نزولی/خنثی بر پایه‌ی ایچیموکو، الگوهای کندلی، خطوط روند، پرایس اکشن، احساسات خبر و پیش‌بینی احتمالاتی ۷ روزه | `/api/v1/analyze`، `/api/v1/patterns`، `/api/v1/forecast`، `/api/v1/lines`، `/api/v1/price-action`، `/api/v1/analyze-news` |
-| سودآورهای آینده | غربال همه‌ی بازارها برای ارزهایی که احتمال رشدشان در ۷ روز بیشتر است | `/api/v1/upside` |
+| تحلیل ارز | دید صعودی/نزولی/خنثی بر پایه‌ی ایچیموکو، الگوهای کندلی، خطوط روند، پرایس اکشن، اصلاح و اکستنشن فیبوناچی، احساسات خبر، پیش‌بینی احتمالاتی ۷ روزه، نظر ترکیبی (ایچیموکو + پرایس اکشن + فیبوناچی + الگوها + RSI) و برنامه‌ی ورود/هدف/حد ضرر | `/api/v1/analyze`، `/api/v1/advice`، `/api/v1/patterns`، `/api/v1/forecast`، `/api/v1/lines`، `/api/v1/price-action`، `/api/v1/analyze-news` |
+| سودآورهای آینده | غربال همه‌ی بازارها برای ارزهایی که احتمال رشدشان در ۷ روز بیشتر است، همراه با نظر ترکیبی و برنامه‌ی ورود/هدف/حد ضرر برای هر ارز | `/api/v1/upside` |
 | زیان‌آورهای آینده | غربال آینه‌ای: ارزهایی که احتمال افتشان بیشتر است | `/api/v1/downside` |
-| سبد خرید | تبدیل بودجه (تومان یا تتر) به سه سبد خرید: تهاجمی، متعادل و کم‌ریسک | `/api/v1/portfolio` |
+| سبد خرید | تبدیل بودجه (تومان یا تتر) به سه سبد خرید: پرریسک، منطقی و کم‌ریسک‌ترین | `/api/v1/portfolio` |
+| دلار و طلا | تخمین قیمت دلار (تتر/تومان) و طلا (PAXG/USDT و PAXG/TMN) برای ۱، ۳، ۶ و ۱۲ ماه آینده: روند، RSI، بازه‌ی نوسان، لحن اخبار و برنامه‌ی ورود/هدف/حد ضرر برای هر افق | `/api/v1/macro` |
 
 نکات دیگر:
 - دوره‌های ایچیموکو (تنکان، کیجون، سنکو B و شیفت) قابل تنظیم‌اند.
-- اخبار از Google News RSS و فیدهای RSS دلخواه (اختیاری) گرفته می‌شود.
+- نظر ترکیبی، ایچیموکو (وزن ۲٫۰)، پرایس اکشن (۱٫۵)، فیبوناچی (۱٫۵)، الگوهای کندلی اخیر (۱٫۰) و RSI (۰٫۵) را به یک جهت تبدیل می‌کند و وقتی قیمت از ابر فاصله‌ی زیاد دارد، جهت را اعلام نمی‌کند.
+- اخبار از Google News RSS و فیدهای RSS دلخواه (اختیاری) گرفته می‌شود. تب «دلار و طلا» علاوه بر آن از خبرگزاری‌های ایرانی (ایرنا، ایسنا، مهر و ...) هم تیتر فارسی می‌خواند.
 - غربال‌ها و سبد خرید از فیلتر RSI و پرایس اکشن استفاده می‌کنند.
 - حجم هر پوزیشن در سبد خرید با گام قیمت و حداقل سفارش هر بازار سازگار می‌شود.
-- نتایج ۵ تا ۱۰ دقیقه در حافظه کش می‌شوند و با ری‌استارت سرور پاک می‌شوند.
+- نتایج ۵ تا ۱۰ دقیقه در حافظه کش می‌شوند (تب «دلار و طلا» ۱۰ دقیقه) و با ری‌استارت سرور پاک می‌شوند. دکمه‌ی «به‌روزرسانی» در آن تب با `refresh=1` اخبار و قیمت‌ها را دوباره می‌خواند و ۱۵ ثانیه فاصله‌ی امن دارد.
 - endpointهای دیگر: `/api/v1/symbols`، `/api/v1/daily-strategy`، `/api/v1/news-sources`.
+- ضریب تضعیف روند، وزن اخبار و آستانه‌های تب «دلار و طلا» قضاوت شخصی‌اند و بک‌تست نشده‌اند؛ آن‌ها را تخمین آماری بدانید، نه پیش‌بینی.
 
 ### مستندات API
 
@@ -145,13 +155,17 @@ API این برنامه با OpenAPI 3.1 توصیف شده و با [Scalar](http
 | `wallex_client.py` | کلاینت API عمومی والکس (بازارها و کندل‌ها) |
 | `signal_engine.py`، `ichimoku.py` | محاسبه‌ی ایچیموکو و دید بازار |
 | `candle_patterns.py`، `trendlines.py`، `price_action.py` | تشخیص الگوی کندلی، خط روند و پرایس اکشن |
-| `forecast.py` | باندهای پیش‌بینی ۷ روزه با روش بوت‌استرپ |
-| `news.py` | دریافت خبر و احساسات تیترها |
-| `upside.py` | غربال سودآورها/زیان‌آورها |
+| `fibonacci.py`، `indicators.py` | سطوح اصلاح و اکستنشن فیبوناچی و RSI |
+| `advice.py`، `consensus.py` | نظر ترکیبی از ایچیموکو، پرایس اکشن، فیبوناچی، الگوها و RSI |
+| `trade_plan.py` | برنامه‌ی ورود/هدف/حد ضرر از سطوح پرایس اکشن و باند پیش‌بینی |
+| `forecast.py` | باندهای پیش‌بینی ۷ روزه با روش بوت‌استرپ (در تب دلار و طلا هم استفاده می‌شود) |
+| `news.py` | دریافت خبر (ارزها و تیترهای کلان به انگلیسی و فارسی) و احساسات تیترها |
+| `upside.py` | غربال سودآورها/زیان‌آورها (با نظر ترکیبی و برنامه‌ی معامله در هر ردیف) |
 | `portfolio.py` | ساخت سبد خرید از روی بودجه |
+| `macro.py` | چشم‌انداز دلار و طلا برای ۱، ۳، ۶ و ۱۲ ماه |
 | `backtest.py`، `daily_strategy.py` | بک‌تست و استراتژی روزانه |
 | `templates/index.html`، `static/` | فرانت‌اند و فونت‌ها |
-| `scripts/` | ابزارهای خط فرمان: `check.py`، `pattern_backtest.py`، `update_test_badge.py` (نشان تست در همین README را به‌روز می‌کند) و آزمایش‌های پژوهشی (خروجی‌ها در پوشه‌ی `results/` که در git نادیده گرفته می‌شود) |
+| `scripts/` | ابزارهای خط فرمان: `check.py`، `pattern_backtest.py`، `advice_backtest.py`، `update_test_badge.py` (نشان تست در همین README را به‌روز می‌کند)، `build_pages.py` (صفحه‌ی GitHub Pages) و آزمایش‌های پژوهشی (خروجی‌ها در پوشه‌ی `results/` که در git نادیده گرفته می‌شود) |
 | `tests/` | تست‌های pytest (تنظیمات pytest در `pyproject.toml` است) |
 
 ### شروع کار
@@ -172,8 +186,8 @@ pytest
 ```
 
 <!-- TEST_STATUS:START -->
-![tests](https://img.shields.io/badge/tests-182%20passed-brightgreen)
-Last run: 2026-12-27 — 182 passed
+![tests](https://img.shields.io/badge/tests-219%20passed-brightgreen)
+Last run: 2026-12-28 — 219 passed
 <!-- TEST_STATUS:END -->
 
 برای به‌روز کردن وضعیت بالا بعد از هر اجرا:

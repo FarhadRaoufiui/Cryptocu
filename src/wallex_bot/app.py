@@ -15,6 +15,7 @@ from wallex_bot.candle_patterns import scan_series
 from wallex_bot.forecast import calibrate, forecast
 from wallex_bot.news import available_sources, combine, fetch_news, news_summary
 from wallex_bot.price_action import analyze as price_action
+from wallex_bot.trade_plan import plan as trade_plan
 from wallex_bot.trendlines import detect, points_for_chart
 from wallex_bot.daily_strategy import analyze_daily, backtest as daily_backtest
 from wallex_bot.portfolio import build_all as build_portfolios, to_usdt, usdt_rate
@@ -119,6 +120,13 @@ def api_analyze():
         return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
     out["symbol"] = sym
     out["name"] = known[sym]["fa"]
+    out["plan"] = None
+    if out["verdict"] != "neutral":
+        try:  # entry / exit from price-action levels of the same candles
+            out["plan"] = trade_plan(out["price"], price_action(candles),
+                                     "down" if out["verdict"] == "bearish" else "up")
+        except ValueError:
+            pass
     return jsonify(out)
 
 
@@ -349,6 +357,8 @@ def api_price_action():
         return jsonify({"error": "دریافت داده از والکس ناموفق بود. دوباره تلاش کنید."}), 502
     out["symbol"] = sym
     out["name"] = known[sym]["fa"]
+    out["plan"] = None if out["bias"] == "neutral" else trade_plan(
+        out["price"], out, "down" if out["bias"] == "bearish" else "up")
     out["candles"] = [{"t": c["t"], "o": c["o"], "h": c["h"], "l": c["l"], "c": c["c"]} for c in out["candles"]]
     return jsonify(out)
 

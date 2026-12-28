@@ -341,6 +341,45 @@ function el(tag, cls, text) {
   return e;
 }
 
+// Entry / exit plan (trade_plan.py). `plan` is null when there is no direction.
+function planLines(plan) {
+  const down = plan.direction === "down";
+  const fp = (v) => fmtPrice(v);
+  const lines = [
+    [down ? "نقطه‌ی ورود (فروش)" : "نقطه‌ی ورود (خرید)", fp(plan.entry) + (plan.entry_kind === "limit" ? " · سفارش حد (منتظر رسیدن به سطح)" : " · قیمت فعلی"), ""],
+    [down ? "هدف (خروج با سود)" : "هدف (خروج با سود)", plan.target == null ? "جای مشخصی تا هدف نیست" : fp(plan.target) + " (" + signedPct(plan.target_pct) + ")", down ? "down" : "up"],
+  ];
+  if (plan.target2 != null) lines.push(["هدف دوم", fp(plan.target2) + " (" + signedPct(plan.target2_pct) + ")", down ? "down" : "up"]);
+  lines.push(["حد ضرر (خروج با زیان)", fp(plan.stop) + " (" + signedPct(plan.stop_pct) + ")", down ? "up" : "down"]);
+  if (plan.rr != null) lines.push(["نسبت سود به زیان", plan.rr.toFixed(1) + " به ۱", ""]);
+  return lines;
+}
+
+function planCell(plan) {
+  const td = el("td", "num");
+  if (!plan) { td.textContent = "—"; return td; }
+  planLines(plan).forEach(([k, v, cls]) => {
+    const row = el("div", "note");
+    row.append(k + ": ");
+    row.append(el("b", cls, v.split(" · ")[0]));
+    td.append(row);
+  });
+  return td;
+}
+
+function planCard(plan) {
+  const card = el("div", "card");
+  card.append(el("div", "", "نقطه‌ی ورود و خروج پیشنهادی"));
+  planLines(plan).forEach(([k, v, cls]) => {
+    const row = el("div", "");
+    row.append(k + ": ");
+    row.append(el("b", cls, v));
+    card.append(row);
+  });
+  card.append(el("div", "note", "بر پایه‌ی نزدیک‌ترین حمایت و مقاومت پرایس‌اکشن؛ حد ضرر ۱٪ آن‌سوی سطح است. آماری است، نه توصیه‌ی معامله."));
+  return card;
+}
+
 function render(d, out) {
   out.replaceChildren();
 
@@ -375,6 +414,7 @@ function render(d, out) {
       "، جابه‌جایی (Shift) " + p.shift + ". آستانه‌ی فاصله از ابر فقط با تنظیمات پیش‌فرض سنجیده شده است."));
   }
   out.append(sc);
+  if (d.plan) out.append(planCard(d.plan));
 
   const lv = el("div", "card levels");
   [["تنکان (Tenkan)", d.levels.tenkan], ["کیجون (Kijun)", d.levels.kijun], ["لبه‌ی بالای ابر (Kumo)", d.levels.cloud_top], ["لبه‌ی پایین ابر (Kumo)", d.levels.cloud_bottom]]
@@ -710,6 +750,7 @@ function renderPriceAction(d, out) {
              el("div", "price", "قیمت: " + fmt(d.price) + " USDT"),
              el("div", "", "سوگیری پرایس‌اکشن: " + BIAS[d.bias]));
   out.append(top);
+  if (d.plan) out.append(planCard(d.plan));
 
   const ch = el("div", "card");
   const cv = el("canvas"); cv.style.height = "340px"; ch.append(cv);
@@ -968,8 +1009,8 @@ async function loadScreen(down) {
   } else {
     const table = el("table", "gtable");
     const head = el("tr");
-    ["#", "ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "امتیاز ایچیموکو", "RSI", "پرایس‌اکشن", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", ""].forEach((h, k) => {
-      head.append(el("th", k >= 2 && k <= 11 ? "num" : "", h));
+    ["#", "ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "امتیاز ایچیموکو", "RSI", "پرایس‌اکشن", (down ? "سابقه‌ی نزول (" : "سابقه‌ی صعود (") + d.days + " روز)", "سقف محتمل (p90)", "میانه‌ی پیش‌بینی", "کف محتمل (p10)", "پتانسیل", (down ? "ورود/خروج (فروش)" : "ورود و خروج"), ""].forEach((h, k) => {
+      head.append(el("th", k >= 2 && k <= 12 ? "num" : "", h));
     });
     table.append(head);
     d.rows.forEach((x, k) => {
@@ -1000,6 +1041,7 @@ async function loadScreen(down) {
         tr.append(td);
       });
       tr.append(el("td", "num", (x.potential * 100).toFixed(0)));
+      tr.append(planCell(x.plan));
       const act = el("td", "");
       const btn = el("button", "", "تحلیل");
       btn.type = "button"; btn.style.cssText = "padding:4px 12px;font-size:12px;";
@@ -1110,8 +1152,8 @@ function renderPortfolioCard(d, p) {
   const wrap = el("div", "tablewrap");
   const table = el("table", "gtable");
   const hr = el("tr");
-  ["ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "سهم از مبلغ", "مبلغ خرید", "مقدار", "سود انتظار (قیمت هدف)", "سقف محتمل (p90)", "کف محتمل (p10)", "سابقه برد"].forEach((h, k) => {
-    hr.append(el("th", k >= 1 && k <= 8 ? "num" : "", h));
+  ["ارز", "قیمت (USDT)", "قیمت هدف (انتظار پس از " + d.days + " روز)", "سهم از مبلغ", "مبلغ خرید", "مقدار", "سود انتظار (قیمت هدف)", "سقف محتمل (p90)", "کف محتمل (p10)", "سابقه برد", "ورود و خروج"].forEach((h, k) => {
+    hr.append(el("th", (k >= 1 && k <= 8) || k === 10 ? "num" : "", h));
   });
   table.append(hr);
   p.positions.forEach(x => {
@@ -1142,6 +1184,7 @@ function renderPortfolioCard(d, p) {
     tr.append(pctCell(x.upside_p90_pct > 0 ? "num up" : "num", x.price, x.upside_p90_pct));
     tr.append(pctCell(x.downside_p10_pct < 0 ? "num down" : "num", x.price, x.downside_p10_pct));
     tr.append(el("td", "num", x.hist_pct.toFixed(0) + "٪ (" + x.hist_n + ")"));
+    tr.append(planCell(x.plan));
     table.append(tr);
   });
   wrap.append(table);

@@ -40,6 +40,32 @@ def api_symbols_meta():
         return jsonify([])
 
 
+@bp.get("/landing-summary")
+def api_landing_summary():
+    """Small, cached-friendly homepage report: volume leaders and macro headlines."""
+    try:
+        markets = wallex.get_markets()
+        rows = []
+        for symbol, market in markets.items():
+            if market.get("quoteAsset") != "USDT":
+                continue
+            volume = next((market.get(k) for k in ("quoteVolume", "volume24h", "volume")
+                           if market.get(k) is not None), 0)
+            try:
+                volume = float(volume)
+            except (TypeError, ValueError):
+                volume = 0
+            rows.append({"symbol": symbol, "base": market.get("baseAsset", symbol),
+                         "fa": market.get("faBaseAsset", ""), "volume": volume})
+        rows.sort(key=lambda x: x["volume"], reverse=True)
+        from wallex_bot.news import fetch_macro_pool
+        headlines, errors = fetch_macro_pool(limit=4)
+        return jsonify({"buy_volume": rows[:5], "sell_volume": rows[:5],
+                        "headlines": headlines[:4], "errors": errors})
+    except UPSTREAM_ERRORS:
+        raise ApiError(MSG_WALLEX_DOWN, 502)
+
+
 @bp.get("/analyze")
 def api_analyze():
     sym, res = symbol_and_resolution()

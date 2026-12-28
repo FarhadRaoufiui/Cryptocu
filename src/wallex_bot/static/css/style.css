@@ -226,6 +226,6 @@ dialog.why .whystep { margin-top:10px; }
  .landing-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
  .report-block{background:var(--panel,#111827);border:1px solid var(--line,#263246);border-radius:14px;padding:14px}
  .report-block h2{font-size:15px;margin:0 0 10px}
- .news-report{grid-column:1/-1}.report-list{display:grid;gap:7px}.report-item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line,#263246);padding:6px 0}.report-item small{color:var(--mut,#9ca3af)}
+ .news-report{grid-column:1/-1}
  .news-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.news-card{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.04);border-radius:10px;padding:10px;color:inherit;text-decoration:none}.news-card small{color:var(--mut,#9ca3af)}
  @media(max-width:700px){.landing-summary{grid-template-columns:1fr}.news-report{grid-column:auto}.news-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -2,26 +2,19 @@ const $ = (id) => document.getElementById(id);
 const LABEL = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی / بدون روند مشخص" };
 
 function loadLandingSummary() {
-  fetch("/api/v1/landing-summary").then(r => r.json()).then(d => {
-    const renderVolume = (id, rows) => {
-      const out = $(id); out.replaceChildren();
-      rows.forEach((x, i) => {
-        const card = el("div", "report-item");
-        card.append(el("b", "", (i + 1) + ". " + (x.fa || x.base)));
-        card.append(el("small", "", x.symbol + " · حجم ۲۴ ساعت: " + fmt(x.volume)));
-        out.append(card);
-      });
-    };
-    renderVolume("buyVolume", d.buy_volume || []);
-    renderVolume("sellVolume", d.sell_volume || []);
+  fetch("/api/v1/landing-summary").then(r => {
+    if (!r.ok) throw new Error("landing summary unavailable");
+    return r.json();
+  }).then(d => {
     const news = $("macroHeadlines"); news.replaceChildren();
+    if (!(d.headlines || []).length) news.append(el("span", "note", "خبری در دسترس نیست."));
     (d.headlines || []).slice(0, 4).forEach(x => {
       const card = el("a", "news-card", x.title || "خبر بدون عنوان");
       card.href = x.link || "#"; card.target = "_blank"; card.rel = "noopener noreferrer";
       card.append(el("small", "", x.source || "منبع نامشخص")); news.append(card);
     });
   }).catch(() => {
-    ["buyVolume", "sellVolume", "macroHeadlines"].forEach(id => { $(id).textContent = "گزارش فعلاً در دسترس نیست."; });
+    $("macroHeadlines").textContent = "گزارش فعلاً در دسترس نیست.";
   });
 }
 loadLandingSummary();

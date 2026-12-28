@@ -76,6 +76,28 @@ def fetch_persian_news(limit=40, timeout=10):
     return items[:limit], errors
 
 
+def fetch_iranian_market_news(limit=4, timeout=10):
+    """Homepage dollar/gold headlines exclusively from Iranian news feeds.
+
+    Filter before limiting; never substitute international headlines when the
+    domestic feeds have no relevant news.
+    """
+    items, errors = fetch_persian_news(limit=200, timeout=timeout)
+    topic = re.compile(r"(?<![\u0600-\u06FF])(دلار|طلا|طلای|سکه)(?![\u0600-\u06FF])|نرخ ارز|بازار ارز")
+    selected, seen = [], set()
+    for item in sorted(items, key=lambda x: x["ts"], reverse=True):
+        host = (urlparse(item.get("link", "")).hostname or "").lower()
+        if not any(host == source or host.endswith("." + source) for source in PERSIAN_SOURCES):
+            continue
+        if not topic.search(item["title"]):
+            continue
+        key = re.sub(r"\W+", " ", item["title"]).strip()
+        if key not in seen:
+            seen.add(key)
+            selected.append(item)
+    return selected[:limit], errors
+
+
 def _parse(content):
     root = ET.fromstring(content)
     channel_title = (root.findtext("channel/title") or "").strip()

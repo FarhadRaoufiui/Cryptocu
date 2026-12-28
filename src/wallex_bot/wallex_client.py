@@ -4,8 +4,8 @@ import time
 import requests
 
 BASE_URL = "https://api.wallex.ir"
-VALID_RESOLUTIONS = {"10", "1", "15", "60", "240", "480", "720", "1D", "2D", "3D"}
-RES_SECONDS = {"10": 10, "1": 60, "15": 900, "60": 3600, "240": 14400, "480": 28800,
+VALID_RESOLUTIONS = {"1", "15", "60", "240", "480", "720", "1D", "2D", "3D"}
+RES_SECONDS = {"1": 60, "15": 900, "60": 3600, "240": 14400, "480": 28800,
                 "720": 43200, "1D": 86400, "2D": 172800, "3D": 259200}
 
 
@@ -26,6 +26,8 @@ def get_symbols(timeout=30):
 
 def get_candles(symbol="BTCUSDT", resolution="1D", count=150, timeout=30):
     """Return list of dicts {t,o,h,l,c,v} (floats), oldest first."""
+    if resolution == "10":
+        raise ValueError("والکس کندل ۱۰ ثانیه ارائه نمی‌کند؛ تایم‌فریم ۱ دقیقه یا بالاتر را انتخاب کنید.")
     if resolution not in VALID_RESOLUTIONS:
         raise ValueError(f"resolution must be one of {sorted(VALID_RESOLUTIONS)}")
     now = int(time.time())

@@ -82,3 +82,11 @@ def test_get_candles_raises_when_status_not_ok(monkeypatch):
 
 def test_every_valid_resolution_has_a_duration():
     assert set(wc.RES_SECONDS) == wc.VALID_RESOLUTIONS
+
+
+def test_ten_seconds_rejected_with_explanation_without_upstream_request(monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("Unsupported timeframe must not be sent to Wallex")
+    monkeypatch.setattr(wc.requests, "get", fail)
+    with pytest.raises(ValueError, match="۱۰ ثانیه"):
+        wc.get_candles("BTCUSDT", "10")

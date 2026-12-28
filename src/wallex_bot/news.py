@@ -24,11 +24,56 @@ NEG = re.compile(
 _cache = {}  # key -> (time, items)
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
+# Persian headlines, read as price direction (up = positive). Stems are matched anywhere in a word.
+POS_FA = re.compile(r"(افزایش|افزود|صعود|جهش|رشد|گران|رکورد|اوج|بالا رفت|بالارفت|پرواز|سقف)")
+NEG_FA = re.compile(r"(کاهش|کاست|نزول|ریزش|افت|ارزان|سقوط|پایین آمد|ریخت|کم شد)")
+RELEVANT_FA = re.compile(r"(دلار|(?<![\u0600-\u06FF])ارز(?![\u0600-\u06FF])|طلا|سکه|ریال|تورم|بانک مرکزی|تحریم|نرخ|برجام|مذاکره|هسته|نقدینگی|بورس)")
+
+# Direct RSS feeds that worked (tasnim, fars, jamaran, ecoiran, econa, eghtesadnews did not).
+PERSIAN_FEEDS = (
+    "https://www.irna.ir/rss", "https://www.isna.ir/rss", "https://www.mehrnews.com/rss",
+    "https://www.ilna.ir/rss", "https://www.khabaronline.ir/rss", "https://www.entekhab.ir/fa/rss/allnews",
+    "https://donya-e-eqtesad.com/fa/rss/allnews", "https://tejaratnews.com/rss",
+    "https://www.boursenews.ir/fa/rss/allnews", "https://www.eghtesadonline.com/rss",
+)
+PERSIAN_SOURCES = {"irna.ir": "ایرنا", "isna.ir": "ایسنا", "mehrnews.com": "مهر", "ilna.ir": "ایلنا",
+                   "khabaronline.ir": "خبرآنلاین", "entekhab.ir": "انتخاب", "donya-e-eqtesad.com": "دنیای اقتصاد",
+                   "tejaratnews.com": "تجارت‌نیوز", "boursenews.ir": "بورس‌نیوز", "eghtesadonline.com": "اقتصادآنلاین"}
+
 
 def headline_score(title):
     """+1 / -1 / 0 for one headline (net of positive and negative keyword hits)."""
-    p, n = len(POS.findall(title)), len(NEG.findall(title))
+    p = len(POS.findall(title)) + len(POS_FA.findall(title))
+    n = len(NEG.findall(title)) + len(NEG_FA.findall(title))
     return 1 if p > n else -1 if n > p else 0
+
+
+def fetch_persian_news(limit=40, timeout=10):
+    """Recent Persian headlines about dollar, gold, currency and the economy from the feeds above.
+    Returns (items, errors); a feed that fails is reported and skipped."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(url):
+        try:
+            host = urlparse(url).netloc.removeprefix("www.")
+            return PERSIAN_SOURCES.get(host, host), _get(url, None, timeout), None
+        except (requests.RequestException, ET.ParseError):
+            return None, [], f"دریافت فید {urlparse(url).netloc} ناموفق بود."
+
+    with ThreadPoolExecutor(max_workers=len(PERSIAN_FEEDS)) as ex:
+        results = list(ex.map(one, PERSIAN_FEEDS))
+    errors = [e for _n, _i, e in results if e]
+    seen, items = set(), []
+    for name, got, _e in results:
+        for it in got:
+            if not RELEVANT_FA.search(it["title"]):
+                continue
+            key = re.sub(r"\W+", " ", it["title"])[:80]
+            if key not in seen:
+                seen.add(key)
+                items.append({**it, "source": name})
+    items.sort(key=lambda x: x["ts"], reverse=True)
+    return items[:limit], errors
 
 
 def _parse(content):
@@ -93,6 +138,59 @@ def _collect(name, ticker, feeds=(), timeout=20):
             seen.add(key)
             unique.append(it)
     return unique, errors
+
+
+def fetch_topic_news(query, limit=12, timeout=20):
+    """Google News items for a free-form query (e.g. the dollar or gold). Returns (items, errors)."""
+    items = None
+    for attempt in range(2):  # one retry: Google News fails now and then
+        try:
+            items = _get("https://news.google.com/rss/search",
+                         {"q": query, "hl": "en-US", "gl": "US", "ceid": "US:en"}, timeout)
+            break
+        except (requests.RequestException, ET.ParseError):
+            time.sleep(1)
+    if items is None:
+        return [], ["دریافت اخبار گوگل ناموفق بود."]
+    seen, unique = set(), []
+    for it in sorted(items, key=lambda x: x["ts"], reverse=True):
+        key = re.sub(r"\W+", " ", it["title"].lower())[:80]
+        if key not in seen:
+            seen.add(key)
+            unique.append(it)
+    return unique[:limit], []
+
+
+MACRO_CATEGORIES = {
+    "market": ("بازار جهانی", '("gold price" OR "gold futures" OR "US dollar index" OR "dollar" forex) when:30d'),
+    "region": ("ایران و متحدان", '(Iran OR Hezbollah OR Houthi OR Hamas OR Iraq OR Syria OR Russia OR China) '
+                                 '(sanctions OR oil OR Hormuz OR war OR economy) when:30d'),
+    "domestic": ("داخل ایران", '(Iran rial OR Iran inflation OR "Iran central bank" OR Tehran economy OR Iran sanctions) when:30d'),
+}
+
+
+FA_CATEGORY = ("fa", "منابع خبری فارسی")
+
+
+def fetch_macro_pool(per_category=34, limit=100, timeout=20, fa_limit=40):
+    """Up to `limit` English headlines split across market, regional and domestic Iran categories,
+    plus up to `fa_limit` Persian headlines from Iranian news sites (category "fa").
+    Each item gets a `category` key. Returns (items, errors)."""
+    seen, pool, errors = set(), [], []
+    for key, (_label, query) in MACRO_CATEGORIES.items():
+        items, errs = fetch_topic_news(query, limit=per_category, timeout=timeout)
+        errors += errs
+        for it in items:
+            dedupe = re.sub(r"\W+", " ", it["title"].lower())[:80]
+            if dedupe not in seen:
+                seen.add(dedupe)
+                pool.append({**it, "category": key})
+    pool.sort(key=lambda x: x["ts"], reverse=True)
+    pool = pool[:limit]
+    fa_items, fa_errors = fetch_persian_news(fa_limit)
+    errors += fa_errors
+    pool += [{**it, "category": FA_CATEGORY[0]} for it in fa_items]
+    return pool, sorted(set(errors))
 
 
 def fetch_news(name, ticker, limit=15, timeout=20, sources=None, feeds=()):

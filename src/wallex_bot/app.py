@@ -14,7 +14,10 @@ from wallex_bot.advice import advise
 from wallex_bot.openapi import SPEC
 from wallex_bot.candle_patterns import scan_series
 from wallex_bot.forecast import calibrate, forecast
-from wallex_bot.news import available_sources, combine, fetch_news, news_summary
+from wallex_bot import macro as macro_assets
+from wallex_bot import news as macro_news
+from wallex_bot.macro import analyze as macro_analyze, asset_news
+from wallex_bot.news import available_sources, combine, fetch_macro_pool, fetch_news, news_summary
 from wallex_bot.price_action import analyze as price_action
 from wallex_bot.trade_plan import plan as trade_plan
 from wallex_bot.trendlines import detect, points_for_chart
@@ -29,6 +32,8 @@ _cache = {"symbols": None, "at": 0}
 _upside_cache = {"key": None, "at": 0, "data": None}
 _downside_cache = {"key": None, "at": 0, "data": None}
 _portfolio_cache = {"key": None, "at": 0, "data": None}
+_macro_cache = {"at": 0, "fetched": 0, "data": None}
+MACRO_REFRESH_COOLDOWN = 15
 
 
 def res_arg():
@@ -223,6 +228,50 @@ def api_portfolio():
     out.update(drift=drift, total=len(rows), screened=len(rows) + skipped, errors=errors,
                horizons=list(HORIZONS))
     return jsonify(out)
+
+
+@app.get("/api/v1/macro")
+def api_macro():
+    """Dollar (USDT/TMN) and gold (PAXG) estimates for 1, 3, 6 and 12 months ahead, from price
+    history plus up to 100 headlines (world market, Iran and allies, domestic Iran).
+    Cached for 10 minutes."""
+    # ?refresh=1 (the refresh button) re-reads news and prices, unless the last fetch was under
+    # MACRO_REFRESH_COOLDOWN seconds ago (keeps repeated clicks from hammering Google News).
+    force = (request.args.get("refresh") == "1" and _macro_cache["data"] is not None
+             and time.time() - _macro_cache["fetched"] >= MACRO_REFRESH_COOLDOWN)
+    if force:
+        macro_news._cache.clear()
+    if force or _macro_cache["data"] is None or time.time() - _macro_cache["at"] > 600:
+        assets, errors = [], []
+        pool, news_err = fetch_macro_pool(limit=100)
+        errors += news_err
+        for key, cfg in macro_assets.ASSETS.items():
+            try:
+                candles = get_candles(cfg["symbol"], "1D", 450)
+            except requests.RequestException:
+                return jsonify({"error": "دریافت قیمت‌ها از والکس ناموفق بود. دوباره تلاش کنید."}), 502
+            closes = [c["c"] for c in candles]
+            news = asset_news(pool, cfg["weights"])
+            try:
+                res = macro_analyze(closes, news, times=[c["t"] for c in candles])
+            except (ValueError, RuntimeError) as e:
+                return jsonify({"error": f"{cfg['title']}: {e}"}), 422
+            # Entry / target / stop per horizon: the same trade_plan rules as the coin tabs, with the
+            # horizon's own 80% band as the far edge. Bearish -> sell plan; otherwise buy plan.
+            pa = price_action(candles)
+            for hv in res["horizons"]:
+                direction = "down" if hv["verdict"] == "bearish" else "up"
+                hv["plan"] = trade_plan(res["price"], pa, direction, p90=hv["high"], p10=hv["low"])
+            assets.append({"key": key, "symbol": cfg["symbol"], "title": cfg["title"], "unit": cfg["unit"],
+                           "weights": cfg["weights"], **res, "news": news})
+        # An incomplete result (a news fetch failed) is kept for 1 minute only, not 10.
+        _macro_cache.update(fetched=time.time(), at=time.time() - (540 if errors else 0), data={
+            "assets": assets, "errors": sorted(set(errors)),
+            "categories": {**{k: label for k, (label, _q) in macro_news.MACRO_CATEGORIES.items()},
+                           macro_news.FA_CATEGORY[0]: macro_news.FA_CATEGORY[1]},
+            "headlines": pool,
+        })
+    return jsonify(_macro_cache["data"])
 
 
 @app.get("/api/v1/daily-strategy")

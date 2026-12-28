@@ -89,6 +89,14 @@
   canvas { width:100%; height:260px; display:block; }
   .legend { font-size:12px; color:var(--mut); margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; }
   .err { color:var(--down); }
+  #macroPanel > .opts { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:12px; align-items:center; }
+  .mtable { width:100%; border-collapse:collapse; font-size:13px; margin-top:12px; }
+  .mtable th { color:var(--mut); font-weight:normal; text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .mtable td { padding:9px 8px; border-bottom:1px solid var(--line); white-space:nowrap; direction:rtl; text-align:right; }
+  .mtable .tag { direction:rtl; }
+  .tag.bullish { background:rgba(52,211,153,.14); color:var(--up); }
+  .tag.bearish { background:rgba(251,113,133,.14); color:var(--down); }
+  .tag.neutral { background:rgba(251,191,36,.14); color:var(--mid); }
   .note { color:var(--mut); font-size:12px; line-height:1.9; }
   .bar { height:8px; border-radius:6px; background:var(--line); position:relative; margin:10px 0 4px; }
   .bar i { position:absolute; top:-3px; width:4px; height:14px; border-radius:2px; background:var(--txt); transform:translateX(-50%); }
@@ -169,6 +177,7 @@
     <button type="button" class="tab" data-tab="upside"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>سودآورها</span></button>
     <button type="button" class="tab" data-tab="downside"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg><span>زیان‌آورها</span></button>
     <button type="button" class="tab" data-tab="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg><span>سبد خرید</span></button>
+    <button type="button" class="tab" data-tab="macro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.4-.8-1.3-1.2-2.5-1.2-1.5 0-2.5.8-2.5 1.9s1 1.6 2.5 2.1 2.5 1 2.5 2.1-1 1.9-2.5 1.9c-1.2 0-2.1-.4-2.5-1.2M12 6.5V8m0 8v1.5"/></svg><span>دلار و طلا</span></button>
   </nav>
 
   <div id="analysisTab">
@@ -321,6 +330,13 @@
       <button type="button" id="pGo" style="padding:8px 16px;font-size:13px">پیشنهاد خرید</button>
     </div>
     <div id="portfolioOut"></div>
+  </div>
+  <div id="macroPanel" style="display:none">
+    <div class="opts">
+      <span class="note" style="flex:1">تخمین قیمت دلار و طلا برای ۱، ۳، ۶ و ۱۲ ماه آینده بر اساس نوسان تاریخی، روند اخیر، RSI و لحن اخبار.</span>
+      <button type="button" id="mRefresh" style="padding:8px 14px;font-size:13px">به‌روزرسانی</button>
+    </div>
+    <div id="macroOut"></div>
   </div>
 </main>
 
@@ -1260,6 +1276,146 @@ async function loadPortfolio() {
   }
 }
 
+const MACRO_LABEL = { 30: "۱ ماه", 90: "۳ ماه", 180: "۶ ماه", 365: "۱۲ ماه" };
+const MACRO_VERDICT = { bullish: "صعودی", bearish: "نزولی", neutral: "خنثی" };
+let macroLoaded = false;
+
+function jalaliDate(iso) {
+  if (!iso) return "—";
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric", month: "long", day: "numeric" });
+}
+
+// Isolate a number or Latin text inside Persian text so bidi does not reorder it.
+const ltr = (x) => "\u2066" + x + "\u2069";
+const auto = (x) => "\u2068" + x + "\u2069";
+function macroPct(v) { return ltr((v > 0 ? "+" : "") + v.toFixed(1) + "%"); }
+
+function macroPrice(v, unit) {
+  return unit === "تومان" ? Math.round(v).toLocaleString("en-US") : Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+function renderMacroAsset(a) {
+  const card = el("div", "card");
+  const head = el("div", "verdict");
+  const left = el("div");
+  const title = el("div", "sym", a.title); title.style.direction = "rtl";
+  const sub = el("div", "price", "قیمت فعلی: " + ltr(macroPrice(a.price, a.unit)) + " " + a.unit +
+    (a.rsi === null ? "" : " · RSI " + ltr(a.rsi.toFixed(0))));
+  sub.style.direction = "rtl";
+  left.append(title, sub);
+  head.append(left);
+  card.append(head);
+
+  const tbl = el("table", "mtable");
+  const hr = el("tr");
+  ["بازه", "تاریخ هدف", "قیمت پیش‌بینی", "تغییر پیش‌بینی‌شده", "محدوده‌ی محتمل (۸۰٪)", "جهت"].forEach(t => hr.append(el("th", "", t)));
+  tbl.append(hr);
+  a.horizons.forEach(h => {
+    const tr = el("tr");
+    tr.append(el("td", "", MACRO_LABEL[h.days] + (h.enough_data ? "" : " (داده‌ی کمتر)")));
+    tr.append(el("td", "", jalaliDate(h.target_date)));
+    tr.append(el("td", "", ltr(macroPrice(h.expected, a.unit))));
+    tr.append(el("td", h.expected_change_pct >= 0 ? "up" : "down", macroPct(h.expected_change_pct)));
+    tr.append(el("td", "", ltr(macroPrice(h.low, a.unit)) + " تا " + ltr(macroPrice(h.high, a.unit))));
+    const v = el("td"); v.append(el("span", "tag " + h.verdict, MACRO_VERDICT[h.verdict])); tr.append(v);
+    tbl.append(tr);
+  });
+  const wrap = el("div"); wrap.style.overflowX = "auto"; wrap.append(tbl);
+  card.append(wrap);
+
+  const pl = el("div", "note", "نقطه‌ی ورود و خروج در هر بازه");
+  pl.style.marginTop = "14px"; pl.style.fontSize = "13px";
+  card.append(pl);
+  const ptbl = el("table", "mtable");
+  const phr = el("tr");
+  ["بازه", "سیگنال", "ورود", "هدف (خروج با سود)", "حد ضرر (خروج با زیان)", "سود به زیان"].forEach(t => phr.append(el("th", "", t)));
+  ptbl.append(phr);
+  a.horizons.forEach(h => {
+    const p = h.plan;
+    const tr = el("tr");
+    tr.append(el("td", "", MACRO_LABEL[h.days]));
+    const sig = el("td"); sig.append(el("span", "tag " + h.verdict, MACRO_VERDICT[h.verdict])); tr.append(sig);
+    const entry = p.entry_kind === "limit" ? " (سفارش حد)" : " (قیمت فعلی)";
+    tr.append(el("td", "", ltr(macroPrice(p.entry, a.unit)) + entry));
+    tr.append(el("td", p.target_pct === null ? "" : "up",
+      p.target === null ? "جای مشخصی نیست" : ltr(macroPrice(p.target, a.unit)) + " (" + macroPct(p.target_pct) + ")"));
+    tr.append(el("td", p.stop_pct === null ? "" : "down", ltr(macroPrice(p.stop, a.unit)) + " (" + macroPct(p.stop_pct) + ")"));
+    tr.append(el("td", "", p.rr === null ? "—" : ltr(p.rr.toFixed(1)) + " به ۱"));
+    ptbl.append(tr);
+  });
+  const pwrap = el("div"); pwrap.style.overflowX = "auto"; pwrap.append(ptbl);
+  card.append(pwrap);
+
+  const n = a.news;
+  const cats = n.categories || {};
+  const catNames = { market: "بازار جهانی", region: "ایران و متحدان", domestic: "داخل ایران", fa: "منابع خبری فارسی" };
+  const nh = el("div", "note", "لحن اخبار (" + ltr(n.pos + n.neg + n.neutral) + " عنوان): " + NEWS_LABEL[n.label] +
+    " · وزن‌ها: " + Object.keys(catNames).filter(k => a.weights[k] > 0).map(k => catNames[k] + " " + ltr(Math.round((a.weights[k] || 0) * 100) + "%")).join("، "));
+  nh.style.marginTop = "10px";
+  card.append(nh);
+  const cl = el("ul");
+  Object.keys(catNames).filter(k => a.weights[k] > 0).forEach(k => {
+    const c = cats[k] || { label: "no_news", pos: 0, neg: 0, neutral: 0 };
+    const li = el("li");
+    li.append(el("span", "", catNames[k]), el("span", c.label === "positive" ? "up" : c.label === "negative" ? "down" : "p-zero",
+      NEWS_LABEL[c.label] + " (" + ltr(c.pos) + " مثبت، " + ltr(c.neg) + " منفی، " + ltr(c.neutral) + " خنثی)"));
+    cl.append(li);
+  });
+  card.append(cl);
+  return card;
+}
+
+function renderMacro(d, out) {
+  out.replaceChildren();
+  if (d.errors.length) out.append(el("div", "card err", d.errors.join(" ") + " نتیجه‌ی این بخش ناقص است؛ یک دقیقه‌ی دیگر «به‌روزرسانی» را بزنید."));
+  d.assets.forEach(a => out.append(renderMacroAsset(a)));
+  if (d.headlines && d.headlines.length) {
+    const card = el("div", "card");
+    const ht = el("div", "sym", "اخبار بررسی‌شده (" + ltr(d.headlines.length) + " عنوان)"); ht.style.direction = "rtl";
+    card.append(ht);
+    const ul = el("ul");
+    const shown = d.headlines.filter(h => h.category === "fa").slice(0, 15)
+      .concat(d.headlines.filter(h => h.category !== "fa").slice(0, 25));
+    shown.forEach(it => {
+      const li = el("li");
+      const link = el(it.link ? "a" : "span", "", it.title);
+      if (it.link) { link.href = it.link; link.target = "_blank"; link.rel = "noopener noreferrer"; link.style.color = "inherit"; }
+      link.dir = "auto"; link.style.flex = "1"; link.style.textAlign = "start";  // follows the headline's own language
+      const tag = el("span", "note", (d.categories[it.category] || "") + " · " + auto(it.source));
+      tag.style.whiteSpace = "nowrap";
+      li.append(link, tag);
+      ul.append(li);
+    });
+    card.append(ul);
+    out.append(card);
+  }
+  out.append(el("div", "note",
+    "دلار با جفت تتر/تومان والکس و طلا با توکن PAXG (هر واحد یک اونس طلا) سنجیده می‌شود؛ تتر نماینده‌ی دلار آزاد است. " +
+    "«قیمت پیش‌بینی» ادامه‌ی نصف روند یک سال اخیر است که RSI و لحن عناوین خبر آن را کمی جابه‌جا می‌کنند (وزن خبر در بازه‌های بلندتر کمتر) و «جهت» از همین تغییر نسبت به نوسان به‌دست می‌آید. " +
+    "وزن‌ها تجربی‌اند و بک‌تست نشده‌اند. «محدوده‌ی محتمل» بازه‌ی آماری نوسان است که دور قیمت پیش‌بینی گذاشته شده، نه قطعیت. " +
+    "نقطه‌ی ورود و خروج با همان قواعد برنامه‌ی ورود و خروج تب‌های دیگر ساخته می‌شود: سطوح حمایت و مقاومت ۴ ماه اخیر و باند همان بازه به‌عنوان هدف و حد ضرر. " +
+    "بازه‌های بلند هدف‌های دورتری دارند، چون باند پیش‌بینی آن‌ها پهن‌تر است. سیگنال خنثی به‌صورت خرید در نظر گرفته شده است. " +
+    "اخبار فقط بر اساس عنوان و با فهرست کلمات انگلیسی امتیاز می‌گیرند. این خروجی توصیه‌ی مالی نیست."));
+}
+
+async function loadMacro(refresh = false) {
+  const out = $("macroOut");
+  out.replaceChildren(el("div", "card", "در حال دریافت قیمت‌ها و اخبار…"));
+  $("mRefresh").disabled = true;
+  try {
+    const r = await fetch("/api/v1/macro" + (refresh ? "?refresh=1" : ""));
+    const d = await r.json();
+    if (!r.ok) { out.replaceChildren(el("div", "card err", d.error || "خطا")); return; }
+    macroLoaded = true;
+    renderMacro(d, out);
+  } catch {
+    out.replaceChildren(el("div", "card err", "ارتباط با برنامه برقرار نشد."));
+  } finally {
+    $("mRefresh").disabled = false;
+  }
+}
+
 function analyzeFromUpside(base) {
   showTab("analysis");
   if (!selected.includes(base)) { selected.push(base); renderChips(); }
@@ -1273,6 +1429,8 @@ function showTab(name) {
   $("upsidePanel").style.display = name === "upside" ? "" : "none";
   $("downsidePanel").style.display = name === "downside" ? "" : "none";
   $("portfolioPanel").style.display = name === "portfolio" ? "" : "none";
+  $("macroPanel").style.display = name === "macro" ? "" : "none";
+  if (name === "macro" && !macroLoaded) loadMacro();
   if (name === "upside") loadUpside();
   if (name === "downside") loadDownside();
   if (name === "portfolio") loadPortfolio();
@@ -1283,6 +1441,7 @@ $("uRefresh").addEventListener("click", loadUpside);
 ["dDays", "dDrift", "dFilter", "dLimit"].forEach(id => $(id).addEventListener("change", loadDownside));
 $("dRefresh").addEventListener("click", loadDownside);
 $("pGo").addEventListener("click", loadPortfolio);
+$("mRefresh").addEventListener("click", () => loadMacro(true));
 ["pCurrency", "pDays"].forEach(id => $(id).addEventListener("change", loadPortfolio));
 $("pAmount").addEventListener("input", (e) => { e.target.value = groupDigits(e.target.value); });
 $("pAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); loadPortfolio(); } });

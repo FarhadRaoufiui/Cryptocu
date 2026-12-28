@@ -80,6 +80,9 @@ SPEC = {
             _DAYS, _DRIFT],
             "Aggressive, balanced and low-risk portfolios sized to each market's stepSize, minNotional and minQty.",
             ("400", "422", "502")),
+        "/api/v1/macro": _get("Screens", "Dollar and gold outlook (1, 3, 6, 12 months)", [],
+                              "USDT/TMN, PAXG/USDT and PAXG/TMN: trend, RSI, volatility band and news sentiment "
+                              "per horizon. Cached 10 minutes.", ("422", "502")),
         "/api/v1/daily-strategy": _get("Analysis", "EMA200 / ADX / Donchian daily strategy", [_SYMBOL],
                                        "Daily timeframe only; includes a backtest summary."),
         "/api/v1/patterns": _get("Analysis", "Candlestick patterns", [_SYMBOL, _RESOLUTION],

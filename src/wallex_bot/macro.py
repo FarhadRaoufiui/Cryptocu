@@ -24,7 +24,11 @@ from wallex_bot.forecast import forecast
 from wallex_bot.indicators import rsi
 from wallex_bot.news import news_summary
 
-HORIZONS = (30, 90, 180, 365)
+HORIZONS = (30, 90, 180, 365)         # days, from daily candles
+DAY_LABEL = {30: "۱ ماه", 90: "۳ ماه", 180: "۶ ماه", 365: "۱۲ ماه"}
+INTRADAY_HOURS = (4, 6, 12)           # hours, from hourly candles
+INTRADAY_BARS = 720                   # hourly candles fetched (30 days): drift and volatility window
+INTRADAY_NEWS_WEIGHT = 0.25           # headlines weigh as much as the 1-month horizon
 NEWS_WEIGHT = {30: 0.25, 90: 0.15, 180: 0.10, 365: 0.05}
 DRIFT_SHRINK = 0.5
 DRIFT_WINDOW = 365
@@ -71,12 +75,17 @@ def _date(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).date().isoformat() if ts else None
 
 
-def horizon_view(closes, h, news=None, n_sims=800, times=None):
-    """Estimate for the price h days after the last candle."""
+def _fa(n):
+    return str(n).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+
+def horizon_view(closes, h, news=None, n_sims=800, times=None, bar_seconds=86400,
+                 drift_bars=DRIFT_WINDOW, unit="day"):
+    """Estimate for the price h bars after the last candle (bars = days or hours)."""
     n = len(closes)
     last = closes[-1]
     span = min(h, n - 1)
-    hist = closes[-(min(DRIFT_WINDOW, n - 1) + 1):]
+    hist = closes[-(min(drift_bars, n - 1) + 1):]
     mu = math.log(hist[-1] / hist[0]) / (len(hist) - 1)  # mean daily log return
     vol = _daily_vol(closes[-(max(span, 30) + 1):])
     sigma_h = vol * math.sqrt(h) if vol else 0.0
@@ -84,7 +93,8 @@ def horizon_view(closes, h, news=None, n_sims=800, times=None):
     tilt = -0.15 if r is not None and r > 70 else 0.15 if r is not None and r < 30 else 0.0
     news_part = 0.0
     if news and news.get("label") != "no_news":
-        news_part = NEWS_WEIGHT[h] * news["score"]
+        weight = NEWS_WEIGHT[h] if unit == "day" else INTRADAY_NEWS_WEIGHT
+        news_part = weight * news["score"]
     log_move = DRIFT_SHRINK * mu * h + (tilt + news_part) * TILT_SCALE * sigma_h
     z = log_move / sigma_h if sigma_h else 0.0
     score = _clip(z)
@@ -95,9 +105,13 @@ def horizon_view(closes, h, news=None, n_sims=800, times=None):
     expected = last * factor
     spread_lo = band["p10"] / band["p50"]
     spread_hi = band["p90"] / band["p50"]
-    end_ts = times[-1] + h * 86400 if times else None
+    end_ts = times[-1] + h * bar_seconds if times else None
+    label = DAY_LABEL[h] if unit == "day" else f"{_fa(h)} ساعت"
     return {
-        "days": h,
+        "period": unit,
+        "label": label,
+        "days": h if unit == "day" else None,
+        "hours": h if unit == "hour" else None,
         "covered_days": span,
         "enough_data": span >= h,
         "target_date": _date(end_ts),
@@ -120,4 +134,16 @@ def analyze(closes, news=None, horizons=HORIZONS, times=None):
         "price": closes[-1],
         "rsi": rsi(closes),
         "horizons": [horizon_view(closes, h, news, times=times) for h in horizons],
+    }
+
+
+def analyze_intraday(closes, news=None, hours=INTRADAY_HOURS, times=None):
+    """Estimates for 4, 6 and 12 hours ahead. `closes` are hourly closes, oldest first."""
+    if len(closes) < 40:
+        raise ValueError("داده‌ی ساعتی کافی برای بررسی وجود ندارد.")
+    return {
+        "price": closes[-1],
+        "rsi": rsi(closes),
+        "horizons": [horizon_view(closes, h, news, times=times, bar_seconds=3600,
+                                  drift_bars=INTRADAY_BARS, unit="hour") for h in hours],
     }

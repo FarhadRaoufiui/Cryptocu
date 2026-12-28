@@ -3,7 +3,7 @@ import json
 import pathlib
 import shutil
 
-from wallex_bot.app import _SCALAR_HTML
+from wallex_bot.web.pages import SCALAR_HTML as _SCALAR_HTML
 from wallex_bot.openapi import SPEC
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

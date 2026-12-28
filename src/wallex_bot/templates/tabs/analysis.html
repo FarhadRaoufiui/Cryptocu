@@ -1,0 +1,61 @@
+  <div id="analysisTab">
+  <form id="f">
+    <input id="q" list="syms" placeholder="BTC را وارد کن و Enter بزن" autocomplete="off" autofocus>
+    <datalist id="syms"></datalist>
+    <select id="tf" title="تایم‌فریم">
+      <option value="1">۱ دقیقه</option>
+      <option value="15">۱۵ دقیقه</option>
+      <option value="60">۱ ساعت</option>
+      <option value="240">۴ ساعت</option>
+      <option value="480">۸ ساعت</option>
+      <option value="720">۱۲ ساعت</option>
+      <option value="1D" selected>۱ روز</option>
+      <option value="2D">۲ روز</option>
+      <option value="3D">۳ روز</option>
+    </select>
+    <button id="go">تحلیل</button>
+  </form>
+
+  <div id="chips" class="opts"></div>
+
+  <div class="opts">
+    <label class="all"><input type="checkbox" id="all"> همه</label>
+    <label><input type="checkbox" name="opt" value="ich" checked> تحلیل ایچیموکو</label>
+    <label><input type="checkbox" name="opt" value="news"> بررسی همراه با اخبار (شامل ایچیموکو)</label>
+    <label><input type="checkbox" name="opt" value="pat"> الگوی کندلی روی نمودار</label>
+    <label><input type="checkbox" name="opt" value="fc"> پیش‌بینی ۷ روز آینده</label>
+    <label><input type="checkbox" name="opt" value="tl"> خط روند و کانال</label>
+    <label><input type="checkbox" name="opt" value="pa"> پرایس‌اکشن (ساختار، سطوح، Sweep)</label>
+    <label><input type="checkbox" name="opt" value="adv"> نظر ترکیبی (همه‌ی روش‌ها با هم)</label>
+  </div>
+
+  <div id="ichOpts" class="opts">
+    <label>تنکان (Tenkan): <input type="number" name="tenkan" value="9" min="2" max="100"></label>
+    <label>کیجون (Kijun): <input type="number" name="kijun" value="26" min="3" max="150"></label>
+    <label>سنکو B (Senkou B): <input type="number" name="senkou_b" value="52" min="4" max="200"></label>
+    <label>جابه‌جایی (Shift): <input type="number" name="shift" value="26" min="1" max="100"></label>
+    <button type="button" id="ichReset" class="btn-sm">بازگشت به پیش‌فرض</button>
+  </div>
+
+  <div id="newsOpts" class="opts" hidden>
+    <label>تعداد خبر:
+      <select id="newsCount" title="تعداد خبر">
+        <option value="5">۵</option>
+        <option value="10">۱۰</option>
+        <option value="15" selected>۱۵</option>
+        <option value="25">۲۵</option>
+        <option value="50">۵۰</option>
+      </select>
+    </label>
+    <div id="newsSources" class="opts flush grow"></div>
+    <div class="feed-row">
+      <input id="feedUrl" class="feed-input" placeholder="لینک RSS یک سایت خبری (https://…)">
+      <button type="button" id="feedAdd" class="btn-sm">افزودن لینک</button>
+      <div id="feedChips" class="opts flush"></div>
+    </div>
+  </div>
+
+  <div id="sections"></div>
+
+  <p class="note">این ابزار فقط یک اندیکاتور (ایچیموکو روی کندل روزانه) را می‌خواند و پیش‌بینی قطعی نیست. نتیجه توصیه‌ی خرید یا فروش نیست.</p>
+  </div>

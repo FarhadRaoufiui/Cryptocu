@@ -1,6 +1,8 @@
 import math
 
-from wallex_bot.upside import HORIZONS, drift_pct, rsi, screen, screen_one
+import pytest
+
+from wallex_bot.upside import HORIZONS, INTRADAY_HORIZONS, drift_pct, rsi, screen, screen_one
 
 
 def make(n, f):
@@ -90,6 +92,47 @@ def test_horizons_are_one_three_seven_fourteen():
     assert HORIZONS == (1, 3, 7, 14)
 
 
+def test_intraday_horizons_are_four_six_twelve_hours():
+    assert INTRADAY_HORIZONS == (4, 6, 12)
+
+
+def test_screen_one_hour_horizons_measure_in_bars():
+    from wallex_bot.forecast import forecast
+    from wallex_bot.upside import BAND_SCALE, MAX_HORIZON
+    rows = {h: screen_one("AAAUSDT", "AAA", "ای", RISING, hours=h, strict=False) for h in INTRADAY_HORIZONS}
+    assert all(r["hours"] == h and r["days"] is None for h, r in rows.items())
+    assert rows[4]["hist_n"] >= rows[12]["hist_n"]
+    # the band comes from forecast() at bar index hours - 1, same as days - 1 for daily horizons
+    closes = [c["c"] for c in RISING]
+    bands = forecast(closes, horizon=MAX_HORIZON)
+    for h in (4, 12):
+        p50 = bands[h - 1]["p50"]
+        p90 = p50 + (bands[h - 1]["p90"] - p50) * BAND_SCALE
+        assert rows[h]["expected_pct"] == pytest.approx(100 * (p50 / closes[-1] - 1))
+        assert rows[h]["upside_p90_pct"] == pytest.approx(100 * (p90 / closes[-1] - 1))
+
+
+def test_screen_hour_mode_fetches_hourly_candles(monkeypatch):
+    from wallex_bot import upside
+    seen = []
+
+    def fake_get(symbol, resolution, count):
+        seen.append((symbol, resolution, count))
+        return RISING
+
+    monkeypatch.setattr(upside, "get_candles", fake_get)
+    markets = {"AAAUSDT": {"quoteAsset": "USDT", "baseAsset": "AAA", "faBaseAsset": "ای"}}
+    rows, skipped, errors = screen(markets, days=None, hours=4, strict=False, n_workers=1)
+    assert [r["hours"] for r in rows] == [4] and rows[0]["days"] is None
+    assert seen == [("AAAUSDT", "60", upside.INTRADAY_CANDLES)]
+
+
+def test_screen_hour_mode_down_direction():
+    r = screen_one("BBBUSDT", "BBB", "بی", FALLING, hours=12, direction="down", strict=False)
+    assert r is not None and r["hours"] == 12 and r["days"] is None
+    assert r["verdict"] == "bearish" and r["potential"] >= 0
+
+
 def test_down_direction_keeps_only_bearish_with_edge():
     r = screen_one("BBBUSDT", "BBB", "بی", FALLING, direction="down")
     assert r is not None and r["verdict"] == "bearish"
@@ -97,3 +140,14 @@ def test_down_direction_keeps_only_bearish_with_edge():
     assert r["downside_p10_pct"] < r["upside_p90_pct"]
     assert screen_one("AAAUSDT", "AAA", "ای", RISING, direction="down") is None
     assert screen_one("BBBUSDT", "BBB", "بی", FALLING, direction="up") is None
+
+
+def test_rows_explain_why_they_are_listed():
+    r = screen_one("AAAUSDT", "AAA", "ای", RISING)
+    e = r["explain"]
+    assert [s["title"][0] for s in e["steps"]] == ["۱", "۲", "۳", "۴"]
+    assert all(s["applied"] and s["ok"] for s in e["steps"])
+    assert e["ichimoku"] and e["advice"]["reasons"] and "پتانسیل" in e["rank"]
+    # "any" mode marks the skipped conditions instead of claiming they passed
+    loose = screen_one("AAAUSDT", "AAA", "ای", LINEAR_UP, strict=False)["explain"]
+    assert not loose["steps"][1]["ok"] and not loose["steps"][1]["applied"]

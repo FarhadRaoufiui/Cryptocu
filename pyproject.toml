@@ -23,7 +23,7 @@ wallex-bot = "wallex_bot.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-wallex_bot = ["templates/*.html", "static/fonts/*"]
+wallex_bot = ["templates/*.html", "templates/tabs/*.html", "static/fonts/*", "static/css/*", "static/js/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

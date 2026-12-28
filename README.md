@@ -49,7 +49,9 @@ The code is a `src`-layout package. All modules below live in `src/wallex_bot/` 
 
 | File | Role |
 |---|---|
-| `src/wallex_bot/app.py` | Flask server and all `/api/v1/*` endpoints, plus `/docs` and `/openapi.json` |
+| `src/wallex_bot/app.py` | Flask app factory; registers the blueprints below |
+| `src/wallex_bot/web/` | HTTP layer: `coin.py`, `screens.py`, `news_routes.py`, `macro_routes.py`, `pages.py` (UI, `/docs`, `/openapi.json`), shared helpers in `common.py` |
+| `src/wallex_bot/cache.py` | `TTLCache` used by the routes |
 | `openapi.py` | OpenAPI 3.1 spec rendered by Scalar |
 | `wallex_client.py` | Wallex public API client (markets and candles) |
 | `signal_engine.py`, `ichimoku.py` | Ichimoku calculation and outlook |
@@ -150,7 +152,9 @@ API این برنامه با OpenAPI 3.1 توصیف شده و با [Scalar](http
 
 | فایل | نقش |
 |---|---|
-| `src/wallex_bot/app.py` | سرور Flask و همه‌ی endpointهای `/api/v1/*` به‌همراه `/docs` و `/openapi.json` |
+| `src/wallex_bot/app.py` | سازنده‌ی اپ Flask؛ blueprintهای زیر را ثبت می‌کند |
+| `src/wallex_bot/web/` | لایه‌ی HTTP: `coin.py`، `screens.py`، `news_routes.py`، `macro_routes.py`، `pages.py` (رابط کاربری، `/docs` و `/openapi.json`) و کمکی‌های مشترک در `common.py` |
+| `src/wallex_bot/cache.py` | `TTLCache` که routeها استفاده می‌کنند |
 | `openapi.py` | مشخصات OpenAPI 3.1 که با Scalar نمایش داده می‌شود |
 | `wallex_client.py` | کلاینت API عمومی والکس (بازارها و کندل‌ها) |
 | `signal_engine.py`، `ichimoku.py` | محاسبه‌ی ایچیموکو و دید بازار |

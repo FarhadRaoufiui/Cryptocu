@@ -81,3 +81,24 @@ def test_expected_price_follows_trend_and_sits_inside_range():
         assert h["low"] < h["expected"] < h["high"]
     h365 = macro.analyze(closes)["horizons"][-1]
     assert h365["expected_change_pct"] > 100  # half-strength trend is still large for a strong uptrend
+
+
+def test_intraday_horizons_are_4_6_12_hours_and_use_hourly_bars():
+    closes = series(720, lambda i: 100 * 1.001 ** i + (i % 4))
+    res = macro.analyze_intraday(closes)
+    assert [h["hours"] for h in res["horizons"]] == [4, 6, 12]
+    assert all(h["period"] == "hour" and h["days"] is None for h in res["horizons"])
+    assert res["horizons"][0]["label"] == "۴ ساعت"
+    for h in res["horizons"]:
+        assert h["low"] <= h["expected"] <= h["high"] and h["expected"] > closes[-1]
+
+
+def test_intraday_too_little_data_raises():
+    with pytest.raises(ValueError):
+        macro.analyze_intraday([1.0] * 10)
+
+
+def test_daily_horizon_labels_and_period():
+    res = macro.analyze(series(400, lambda i: 100 + (i % 7)))
+    assert [h["label"] for h in res["horizons"]] == ["۱ ماه", "۳ ماه", "۶ ماه", "۱۲ ماه"]
+    assert all(h["period"] == "day" for h in res["horizons"])

@@ -1,3 +1,4 @@
+import pytest
 from wallex_bot.trade_plan import plan
 
 PA = {"nearest_support": {"price": 98.0}, "nearest_resistance": {"price": 120.0}}
@@ -29,3 +30,29 @@ def test_down_plan_mirrors():
 def test_no_levels_falls_back_and_no_room_gives_no_target():
     p = plan(100.0, {}, "up")
     assert p["stop"] == 95.0 and p["target"] is None and p["rr"] is None
+
+
+def test_horizon_plan_targets_differ_by_horizon():
+    from wallex_bot.trade_plan import horizon_plan
+    p = 100.0
+    short = horizon_plan(p, expected=103, low=97, high=108, direction="up")
+    long = horizon_plan(p, expected=144, low=71, high=190, direction="up")
+    assert short["target"] == 103 and long["target"] == 144
+    assert short["stop"] == 97 and long["stop"] == 71
+    assert short["target2"] == 108 and long["target2"] == 190
+    assert short["entry"] == p and short["entry_kind"] == "market"
+    assert short["rr"] == pytest.approx(1.0) and long["rr"] == pytest.approx(44 / 29)
+
+
+def test_horizon_plan_down_mirrors():
+    from wallex_bot.trade_plan import horizon_plan
+    out = horizon_plan(100.0, expected=90, low=85, high=110, direction="down")
+    assert out["target"] == 90 and out["target2"] == 85 and out["stop"] == 110
+
+
+def test_horizon_plan_no_room_and_wrong_side_stop():
+    from wallex_bot.trade_plan import horizon_plan
+    flat = horizon_plan(100.0, expected=100.5, low=95, high=105, direction="up")
+    assert flat["target"] is None and flat["rr"] is None
+    bad = horizon_plan(100.0, expected=110, low=101, high=120, direction="up")  # stale band above price
+    assert bad["stop"] == pytest.approx(95.0)

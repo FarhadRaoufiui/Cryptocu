@@ -104,6 +104,12 @@ def test_build_all_has_three_profiles():
     assert set(out["portfolios"]) == set(PROFILES)
     assert out["budget_usdt"] == pytest.approx(100.0)
     assert out["budget_tmn"] == pytest.approx(30000000.0)
+    assert out["days"] == 7 and out["hours"] is None
+
+
+def test_build_all_hour_horizon():
+    out = build_all(ROWS, "100", "USDT", RATE, MARKETS, hours=4)
+    assert out["hours"] == 4 and out["days"] is None
 
 
 def test_each_portfolio_respects_budget_and_weights():
@@ -216,3 +222,10 @@ def test_pool_excludes_overbought_and_bearish_price_action():
     for profile in ("aggressive", "balanced", "low_risk"):
         syms = {r["symbol"] for r, _ in _pick(rows, profile)}
         assert syms <= {"OK1USDT", "OK2USDT"}, profile
+
+
+def test_positions_carry_pick_reason_and_explain():
+    from wallex_bot.portfolio import pick_reason
+    row = {"potential": 0.1, "downside_p10_pct": -5.0, "hist_pct": 60.0}
+    for p in ("aggressive", "balanced", "low_risk"):
+        assert pick_reason(row, p, 1, 3)

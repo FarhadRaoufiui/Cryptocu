@@ -16,16 +16,6 @@ def get_markets(timeout=30):
     return r.json()["result"]["symbols"]
 
 
-def get_all_depth(timeout=30):
-    """Return public order-book levels for all markets."""
-    r = requests.get(f"{BASE_URL}/v2/depth/all", timeout=timeout)
-    r.raise_for_status()
-    result = r.json()["result"]
-    if not isinstance(result, dict):
-        raise ValueError("Invalid order book response")
-    return result
-
-
 def get_symbols(timeout=30):
     """Return {symbol: {"base":..., "quote":..., "fa":...}} for all Wallex markets."""
     syms = get_markets(timeout)

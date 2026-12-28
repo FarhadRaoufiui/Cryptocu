@@ -33,5 +33,6 @@ def test_landing_reports_follow_analysis_controls_and_are_inside_analysis_tab():
     assert "analysisTab" in parser.nodes["landingSummary"]
     for control in ("f", "chips", "ichOpts", "newsOpts", "sections"):
         assert parser.order.index(control) < parser.order.index("landingSummary")
-    for report in ("buyVolume", "sellVolume", "macroHeadlines"):
-        assert "landingSummary" in parser.nodes[report]
+    assert "landingSummary" in parser.nodes["macroHeadlines"]
+    assert "buyVolume" not in parser.nodes
+    assert "sellVolume" not in parser.nodes

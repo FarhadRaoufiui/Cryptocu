@@ -6,21 +6,6 @@ function loadLandingSummary() {
     if (!r.ok) throw new Error("landing summary unavailable");
     return r.json();
   }).then(d => {
-    const renderVolume = (id, rows) => {
-      const out = $(id); out.replaceChildren();
-      if (!rows.length) {
-        out.append(el("span", "note", d.volume_error || "سفارش قابل نمایش در دسترس نیست."));
-        return;
-      }
-      rows.forEach((x, i) => {
-        const card = el("div", "report-item");
-        card.append(el("b", "", (i + 1) + ". " + (x.fa || x.base)));
-        card.append(el("small", "", x.symbol + " · " + fmt(x.volume) + " USDT"));
-        out.append(card);
-      });
-    };
-    renderVolume("buyVolume", d.buy_volume || []);
-    renderVolume("sellVolume", d.sell_volume || []);
     const news = $("macroHeadlines"); news.replaceChildren();
     if (!(d.headlines || []).length) news.append(el("span", "note", "خبری در دسترس نیست."));
     (d.headlines || []).slice(0, 4).forEach(x => {
@@ -29,7 +14,7 @@ function loadLandingSummary() {
       card.append(el("small", "", x.source || "منبع نامشخص")); news.append(card);
     });
   }).catch(() => {
-    ["buyVolume", "sellVolume", "macroHeadlines"].forEach(id => { $(id).textContent = "گزارش فعلاً در دسترس نیست."; });
+    $("macroHeadlines").textContent = "گزارش فعلاً در دسترس نیست.";
   });
 }
 loadLandingSummary();

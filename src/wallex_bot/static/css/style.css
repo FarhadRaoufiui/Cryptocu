@@ -69,7 +69,8 @@ form { display:flex; gap:8px; margin-bottom:14px; }
 .opts input[type=number], .opts input[type=text] { width:76px; height:auto; padding:4px 8px; font-size:14px; border-radius:8px; }
 .opts select { padding:6px 10px; border-radius:8px; }
 .toolbar { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:12px; margin-bottom:14px; align-items:center; }
-.toolbar label { background:transparent; border:0; padding:4px 6px; border-radius:8px; }
+.toolbar label { background:transparent; border:0; padding:4px 6px; border-radius:8px; max-width:100%; min-width:0; }
+.toolbar label select { min-width:0; }
 .btn-sm { padding:8px 14px; font-size:13px; }
 .amount { width:150px; height:auto; padding:6px 8px; font-size:14px; }
 .amount-big { width:230px; font-size:24px; font-weight:bold; padding:10px 14px; text-align:right; letter-spacing:.5px; }

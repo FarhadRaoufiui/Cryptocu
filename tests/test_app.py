@@ -424,6 +424,44 @@ def test_portfolio_screen_is_cached_but_budget_is_not(client, portfolio):
     assert portfolio["screen"] == 2
 
 
+def test_portfolio_direction_validation_and_cache_isolation(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(wc, "get_markets", lambda: {})
+
+    def fake_screen(markets, **kwargs):
+        calls.append(kwargs.get("direction", "up"))
+        return [], 1, 2
+
+    monkeypatch.setattr(sc, "upside_screen", fake_screen)
+    assert client.get("/api/v1/portfolio?amount=100&currency=USDT&direction=invalid").status_code == 400
+    assert calls == []
+    for direction in ("long", "short", "both", "both"):
+        response = client.get(f"/api/v1/portfolio?amount=100&currency=USDT&direction={direction}")
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data["direction"] == direction
+        assert data["errors"] == (4 if direction == "both" else 2)
+    assert calls == ["up", "down", "up", "down"]
+
+
+def test_portfolio_both_returns_long_and_short_with_one_budget(client, monkeypatch):
+    monkeypatch.setattr(wc, "get_markets", lambda: {})
+
+    def fake_screen(markets, **kwargs):
+        down = kwargs.get("direction") == "down"
+        base = "ETH" if down else "BTC"
+        item = {"symbol": base + "USDT", "base": base, "fa": "", "price": 10,
+                "potential": 1, "hist_pct": 60, "hist_n": 20, "rsi": 50, "pa_bias": "neutral",
+                "expected_pct": -5 if down else 5, "upside_p90_pct": 10, "downside_p10_pct": -10}
+        return [item], 0, 0
+
+    monkeypatch.setattr(sc, "upside_screen", fake_screen)
+    data = client.get("/api/v1/portfolio?amount=100&currency=USDT&direction=both").get_json()
+    p = data["portfolios"]["aggressive"]
+    assert {x["direction"] for x in p["positions"]} == {"long", "short"}
+    assert sum(x["amount_usdt"] for x in p["positions"]) + p["reserve_usdt"] == pytest.approx(100)
+
+
 def test_portfolio_build_value_error_is_422(client, portfolio, monkeypatch):
     def bad(*a, **k):
         raise ValueError("بودجه کافی نیست.")

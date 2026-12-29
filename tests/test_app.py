@@ -94,6 +94,36 @@ def test_index_serves_page(client):
     assert r.status_code == 200 and b"<html" in r.data.lower()
 
 
+def test_frontend_assets_are_served_without_falling_through_to_an_api_route(client):
+    """The SPA entrypoint and its bundled assets are separate HTTP contracts.
+
+    Keep this coverage close to the route tests: a frontend migration must not
+    accidentally turn missing/static assets into JSON API responses (or vice
+    versa).
+    """
+    assert client.get("/static/css/style.css").status_code == 200
+    assert client.get("/static/js/app.js").status_code == 200
+    assert client.get("/static/css/style.css").content_type.startswith("text/css")
+    assert client.get("/static/js/app.js").content_type.startswith("text/javascript")
+
+
+def test_api_documentation_routes_remain_available_during_frontend_migration(client):
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert docs.content_type.startswith("text/html")
+    assert b"/openapi.json" in docs.data
+
+    spec = client.get("/openapi.json")
+    assert spec.status_code == 200
+    assert spec.is_json
+    assert spec.get_json()["openapi"].startswith("3.")
+
+
+def test_unknown_frontend_path_does_not_mask_api_not_found(client):
+    response = client.get("/api/v1/not-a-route")
+    assert response.status_code == 404
+
+
 def test_static_font_is_served(client):
     assert client.get("/static/fonts/BYekan.woff").status_code == 200
 

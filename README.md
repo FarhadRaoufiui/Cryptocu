@@ -74,6 +74,9 @@ The code is a `src`-layout package. All modules below live in `src/wallex_bot/` 
 | `scripts/` | Command-line tools: `check.py`, `pattern_backtest.py`, `advice_backtest.py`, `update_test_badge.py` (refreshes the test badge in this README), `build_pages.py` (GitHub Pages) and research experiments (outputs go to the git-ignored `results/`) |
 | `tests/` | Pytest test suite (pytest config lives in `pyproject.toml`) |
 
+The React/TypeScript migration in [`frontend/`](frontend/README.md) is a work
+in progress and is not yet the Flask-served interface.
+
 ### Getting started
 
 Requirements: Python 3.9+ and internet access to `api.wallex.ir`.

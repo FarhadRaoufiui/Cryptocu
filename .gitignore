@@ -12,3 +12,8 @@ venv/
 results/
 *.pkl
 site/
+node_modules/
+src/wallex_bot/static/spa/
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/

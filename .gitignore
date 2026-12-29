@@ -10,6 +10,7 @@ dist/
 .venv/
 venv/
 results/
+!frontend/src/features/analysis/results/
 *.pkl
 site/
 node_modules/

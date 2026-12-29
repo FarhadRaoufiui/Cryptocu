@@ -24,6 +24,15 @@ Replace the inline JavaScript/template frontend with a typed React application w
 - **V. Persian UX/Errors**: PASS — preserve Persian strings, RTL, and status mappings; document any flow change.
 - **VI. Simplicity**: JUSTIFIED — React/TypeScript is a deliberate frontend maintainability migration; no new backend framework or persistence layer. Keep one frontend and Flask service.
 
+## Accessibility and parity continuation
+
+Use synthetic, fixture-backed browser tests first for keyboard trendline
+creation/clearing and explanation-dialog focus entry, containment, dismissal,
+and restoration. Implement these as presentation-only React changes with no
+new dependencies or backend calculation changes. Compare the major flows
+against the legacy UI, record observed differences and untested scenarios by
+priority, and retain the legacy default unless the parity gate is met.
+
 ## Project Structure
 ```text
 specs/002-react-typescript-migration/

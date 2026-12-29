@@ -27,6 +27,8 @@ As a user on desktop or mobile, I can read RTL content, operate keyboard control
 1. Given any supported viewport, when the user navigates the page, then layout remains usable without horizontal clipping of primary controls.
 2. Given a keyboard user, when focus moves through controls, then focus is visible, order is logical, and tab changes are operable.
 3. Given Persian data and errors, when rendered, then document direction, labels, number formatting, and font remain consistent with the current app.
+4. Given a keyboard user, when drawing or clearing manual trendlines, then the user can select two meaningful points without a pointer and perceive the selection and resulting lines.
+5. Given an explanation dialog, when it opens, then focus moves into it, remains within it until dismissal, and returns to its opener after dismissal.
 
 ### User Story 3 - Enable maintainable typed frontend development (Priority: P2)
 As a maintainer, I can change frontend features in isolated typed components with repeatable checks and without embedding application logic in a server template.

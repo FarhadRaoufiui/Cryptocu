@@ -49,6 +49,7 @@ export default function AnalysisControls({ onResults, externalCoin, onExternalCo
   const [landing, setLanding] = useState<Landing[] | null>(null);
   const requestId = useRef(0);
   const dialog = useRef<HTMLDialogElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
   const sourceRequestId = useRef(0);
   const analysisController = useRef<AbortController | null>(null);
   const sourceController = useRef<AbortController | null>(null);
@@ -67,9 +68,30 @@ export default function AnalysisControls({ onResults, externalCoin, onExternalCo
   }, []);
   useEffect(() => {
     if (dialogOpen) {
-      if (dialog.current && typeof dialog.current.showModal === 'function') dialog.current.showModal();
+      if (dialog.current && typeof dialog.current.showModal === 'function' && !dialog.current.open) {
+        dialog.current.showModal();
+        (dialog.current.querySelector('input') as HTMLElement | null)?.focus();
+      }
     } else if (dialog.current?.open) dialog.current.close();
   }, [dialogOpen]);
+  const closeFilters = () => {
+    setDialogOpen(false);
+    requestAnimationFrame(() => {
+      const opener = returnFocus.current;
+      if (opener?.isConnected && !opener.hasAttribute('disabled')) opener.focus();
+      returnFocus.current = null;
+    });
+  };
+  const trapDialogFocus = (e: React.KeyboardEvent<HTMLDialogElement>) => {
+    if (e.key !== 'Tab' || !dialog.current) return;
+    const focusable = Array.from(dialog.current.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+    )).filter(el => el.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
   useEffect(() => {
     if (!externalCoin) return;
     const c = norm(externalCoin); if (c) { const selected = coins.includes(c) ? coins : [...coins, c]; setCoins(selected); run(selected, true); }
@@ -140,10 +162,17 @@ export default function AnalysisControls({ onResults, externalCoin, onExternalCo
       {suggestions.length > 0 && <div className="coin-suggestions" role="listbox">{suggestions.map(x => <button type="button" className="coin-suggestion" key={x.base} onMouseDown={e => e.preventDefault()} onClick={() => { setQuery(''); run([norm(x.base)], true); }}><span className="coin-suggestion-symbol">{x.base}</span><span className="coin-suggestion-name">{x.fa || 'نام فارسی ثبت نشده'}</span></button>)}</div>}
     </div>
       <select value={timeframe} onChange={e => setTimeframe(e.target.value)} title="تایم‌فریم">{Object.entries(TIMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-      <button type="submit" disabled={pending}>تحلیل</button><button type="button" onClick={() => { setDraft(options); setDialogOpen(true); }}>فیلترها</button>
+      <button type="submit" disabled={pending}>تحلیل</button><button type="button" onClick={e => { returnFocus.current = e.currentTarget; setDraft(options); setDialogOpen(true); }}>فیلترها</button>
     </form>
     <div className="opts">{coins.map(c => <label key={c}><span>{c}</span><button type="button" onClick={() => setCoins(x => x.filter(v => v !== c))}>×</button></label>)}</div>
-    <dialog ref={dialog} onCancel={() => setDialogOpen(false)}><h2>فیلترهای تحلیل</h2><label><input type="checkbox" checked={draft.length === OPTIONS.length} onChange={e => setDraft(e.target.checked ? OPTIONS.map(x => x[0]) : [])} /> انتخاب همه</label>{OPTIONS.map(([k, label]) => <label key={k}><input type="checkbox" checked={draft.includes(k)} onChange={e => setDraft(x => e.target.checked ? [...x, k] : x.filter(v => v !== k))} /> {label}</label>)}<button type="button" onClick={() => { setOptions(draft); try { localStorage.setItem(STORAGE, JSON.stringify(draft)); } catch {} setDialogOpen(false); }}>ذخیره فیلترها</button><button type="button" onClick={() => setDialogOpen(false)}>انصراف</button></dialog>
+    <dialog ref={dialog} className="filter-dialog" aria-labelledby="analysis-filter-title" onKeyDown={trapDialogFocus} onCancel={e => { e.preventDefault(); closeFilters(); }}>
+      <div className="filter-dialog-head"><h2 id="analysis-filter-title">فیلترهای تحلیل</h2></div>
+      <div className="filter-options">
+        <label className="filter-option filter-all"><input type="checkbox" checked={draft.length === OPTIONS.length} onChange={e => setDraft(e.target.checked ? OPTIONS.map(x => x[0]) : [])} /> انتخاب همه</label>
+        {OPTIONS.map(([k, label]) => <label className="filter-option" key={k}><input type="checkbox" checked={draft.includes(k)} onChange={e => setDraft(x => e.target.checked ? [...x, k] : x.filter(v => v !== k))} /> {label}</label>)}
+      </div>
+      <div className="filter-actions"><button id="filterSave" type="button" onClick={() => { setOptions(draft); try { localStorage.setItem(STORAGE, JSON.stringify(draft)); } catch {} closeFilters(); }}>ذخیره فیلترها</button><button type="button" onClick={closeFilters}>انصراف</button></div>
+    </dialog>
     {(options.includes('ich') || options.includes('news')) && <div id="ichOpts" className="opts"><label>تنکان <input type="number" min="2" max="100" value={tenkan} onChange={e => setTenkan(+e.target.value)} /></label><label>کیجون <input type="number" min="3" max="150" value={kijun} onChange={e => setKijun(+e.target.value)} /></label><label>سنکو B <input type="number" min="4" max="200" value={senkou} onChange={e => setSenkou(+e.target.value)} /></label><label>جابه‌جایی <input type="number" min="1" max="100" value={shift} onChange={e => setShift(+e.target.value)} /></label><button type="button" className="btn-sm" onClick={() => { setTenkan(9); setKijun(26); setSenkou(52); setShift(26); }}>بازگشت به پیش‌فرض</button></div>}
     {options.includes('news') && <div id="newsOpts" className="opts"><label>تعداد خبر <select value={newsCount} onChange={e => setNewsCount(e.target.value)}>{['5','10','15','25','50'].map(x => <option key={x}>{x}</option>)}</select></label><button type="button" onClick={() => loadSources()}>بارگذاری منابع</button>{sourcesCoin === coins[0] && sources.length > 0 && <label><input type="checkbox" checked={sourceSelection.length === sources.length} onChange={e => setSourceSelection(e.target.checked ? sources.map(s => s.name) : [])} /> همه منابع</label>}{sources.map(s => <label key={s.name}><input type="checkbox" checked={sourceSelection.includes(s.name)} onChange={e => setSourceSelection(x => e.target.checked ? [...x, s.name] : x.filter(v => v !== s.name))} /> {s.name} ({s.count})</label>)}<input id="feedUrl" placeholder="لینک RSS یک سایت خبری (https://…)" /><button type="button" className="btn-sm" onClick={() => { const el = document.getElementById('feedUrl') as HTMLInputElement; const u = el.value.trim(); if (!/^https?:\/\/\S+$/i.test(u)) return; if (feeds.length >= 3 || feeds.includes(u)) return; const next = [...feeds, u]; setFeeds(next); el.value = ''; void loadSources(coins[0], next); }}>افزودن لینک</button>{feeds.map(u => <label key={u}>{new URL(u).hostname}<button type="button" onClick={() => { const next = feeds.filter(v => v !== u); setFeeds(next); void loadSources(coins[0], next); }}>×</button></label>)}</div>}
     {validationError && <div className="card err" role="alert">{validationError}</div>}

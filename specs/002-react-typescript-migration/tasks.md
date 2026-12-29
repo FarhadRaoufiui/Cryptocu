@@ -3,16 +3,29 @@
 **Input**: [Design documents](./)  
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/frontend-api.md
 
+## Accessibility continuation
+- [x] Add browser tests for keyboard creation and clearing of manual trendlines, then implement accessible controls.
+- [x] Add browser tests for explanation-dialog focus entry, containment, dismissal and restoration, then implement the fix.
+- [x] Compare main UI flows against the legacy UI, prioritize observed gaps and untested scenarios, and document the cutover decision.
+
 ## Current verification status
 
 The legacy UI remains the default; React is opt-in while parity is incomplete.
 Offline synthetic fixtures exercise all seven analysis endpoints, selected
 legacy/React request flows, canvas rendering and basic desktop/mobile navigation.
 An isolated installed wheel serves the SPA and shared assets. These checks do
-not establish full visual, behavioral or accessibility parity: manual chart
-drawing has no keyboard alternative, modal focus is not trapped, and additional
-empty/error/edge-case and tab-by-tab comparisons are still needed. No live
-Wallex validation or standalone frontend lint command is included.
+not establish full visual, behavioral or accessibility parity. Keyboard
+trendline selection and modal focus are exercised in Chromium; additional
+assistive-technology, responsive, empty/error/edge-case and tab-by-tab
+comparisons are still needed. See [parity-assessment.md](parity-assessment.md)
+for prioritized gaps. No live Wallex validation or standalone frontend lint
+command is included.
+
+Latest continuation checks: TypeScript and the production build passed; 61
+Vitest, 31 Chromium Playwright, and 317 pytest tests passed. The clean-source
+snapshot built and the installed wheel served its referenced assets. These
+tests use synthetic fixtures; canvas rendering is checked in Chromium because
+jsdom has no canvas implementation.
 
 ## Phase 1: Setup
 - [ ] T001 Inventory current `index.html`, tab templates, `static/js/app.js`, CSS, fonts, route handlers, and `docs/tabs/`; record exact flows and fixtures.

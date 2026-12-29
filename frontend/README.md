@@ -40,7 +40,9 @@ npm run test:e2e
 ```
 
 The browser tests intercept API traffic and use synthetic data; they do not
-establish full feature or visual parity. Before cutover, complete contract and
-malformed-response coverage, keyboard access to manual chart drawing, modal
-focus handling, and the remaining tab-by-tab comparisons. Keep the existing
+establish full feature or visual parity. Manual trendlines support keyboard
+selection and the explanation/filter dialogs manage focus. Before cutover,
+complete contract and malformed-response coverage, assistive-technology and
+responsive checks, and the remaining tab-by-tab comparisons described in
+`specs/002-react-typescript-migration/parity-assessment.md`. Keep the existing
 risk warnings and hypothetical-short limitations visible.

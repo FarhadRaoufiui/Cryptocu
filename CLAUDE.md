@@ -21,6 +21,19 @@ python scripts/pattern_backtest.py [SYMBOL ...]
 
 `scripts/` holds CLI and research tools (`check.py`, `weekly_check.py`, `multi_window_check.py`, `signal_compare.py`, ...). They call the live Wallex API and write caches/outputs to `results/` (git-ignored, relative to the current directory, so run from the repo root). There is no linter configured. Tests are pure unit tests on synthetic data; none hit the network.
 
+## Workflow: spec-driven development (spec-kit)
+
+Non-trivial features and behaviour changes go through [spec-kit](https://github.com/github/spec-kit) before any code is written. Project principles are in `.specify/memory/constitution.md`; read it first. Skills live in `.claude/skills/`, templates and scripts in `.specify/`, and each feature gets `specs/<NNN-feature>/` (spec.md, plan.md, tasks.md).
+
+1. `/speckit-specify` — what and why, no tech choices
+2. `/speckit-clarify` (optional) — resolve ambiguity before planning
+3. `/speckit-plan` — technical design, with a Constitution Check
+4. `/speckit-tasks` — ordered tasks; tests come before implementation
+5. `/speckit-analyze` (optional) — cross-artifact consistency
+6. `/speckit-implement` — execute the tasks, run `pytest`
+
+Trivial fixes (typos, one-line bugs, style tweaks) may skip this flow. If a change alters a tab's request flow, update `docs/tabs/` too.
+
 ## Architecture
 
 `app.py` builds the Flask app from blueprints in `web/`; those routes validate parameters, fetch data through `wallex_client`, call pure computation modules, and return JSON. Nearly all logic is in modules that take candle lists and return dicts, which is why tests need no mocking (except `news`, which monkeypatches `_collect`/`_get`). Candles are `{t,o,h,l,c,v}` dicts, oldest first.

@@ -5,7 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wallex-bot"
 version = "0.1.0"
-description = "Flask web app that analyzes and screens crypto markets listed on Wallex"
+description = "Wallex crypto technical analysis: Ichimoku signals, candlestick patterns, screener, forecast and portfolio builder (Flask)"
+keywords = ["wallex", "crypto", "ichimoku", "technical-analysis", "screener", "candlestick", "flask", "تحلیل تکنیکال", "والکس"]
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [

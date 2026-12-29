@@ -1,4 +1,9 @@
-# Wallex Bot
+# Wallex Bot — Crypto Technical Analysis, Ichimoku Signals & Market Screener for Wallex (ربات تحلیل تکنیکال والکس)
+
+> Free, open-source Flask app for **Wallex** (والکس) crypto analysis: **Ichimoku Cloud** signals, candlestick patterns, price action, Fibonacci, RSI, 7-day price forecast, buy/sell **market screener**, portfolio builder, and USD & gold outlook. No API key needed.
+> ابزار رایگان و متن‌باز **تحلیل تکنیکال ارز دیجیتال** برای صرافی **والکس**: سیگنال **ایچیموکو**، الگوهای کندل استیک، پرایس اکشن، فیبوناچی، RSI، پیش‌بینی قیمت، **اسکرینر بازار**، پرتفوی پیشنهادی و تحلیل دلار و طلا.
+
+<sub>Keywords: wallex, wallex api, wallex bot, crypto analysis, ichimoku, technical analysis, candlestick patterns, price action, fibonacci, RSI, crypto screener, USDT, bitcoin, تحلیل تکنیکال, ایچیموکو, ارز دیجیتال, بیت کوین, تتر, والکس, ربات معامله‌گر, سیگنال خرید و فروش, پیش‌بینی قیمت, قیمت دلار, قیمت طلا</sub>
 
 [English](#english) | [فارسی](#فارسی)
 
@@ -8,7 +13,7 @@
 
 ## English
 
-A local web app (Flask) that analyzes and screens crypto markets listed on the [Wallex](https://wallex.ir) exchange. It uses only Wallex's public API, so **no API key is needed**. The UI is in Persian.
+A local web app (Flask) for **crypto technical analysis** that analyzes and screens markets listed on the [Wallex](https://wallex.ir) exchange (Bitcoin, Ethereum, USDT pairs and more) with Ichimoku, candlestick patterns, RSI and forecasts. It uses only Wallex's public API, so **no API key is needed**. The UI is in Persian.
 
 > **Disclaimer:** This tool produces statistical estimates and technical-analysis signals, not financial advice. Nothing here guarantees profit. News sentiment is a rough keyword lexicon and has not been backtested.
 
@@ -111,7 +116,7 @@ python scripts/update_test_badge.py
 
 ## فارسی
 
-یک برنامه‌ی وب محلی (Flask) برای تحلیل و غربالگری بازار ارزهای دیجیتال صرافی [والکس](https://wallex.ir). این برنامه فقط از API عمومی والکس استفاده می‌کند، پس **به کلید API نیازی نیست**. رابط کاربری فارسی است.
+یک برنامه‌ی وب محلی (Flask) برای **تحلیل تکنیکال ارز دیجیتال** و غربالگری بازار صرافی [والکس](https://wallex.ir) (بیت کوین، اتریوم، جفت‌ارزهای تتر و ...) با ایچیموکو، الگوهای کندل استیک، RSI و پیش‌بینی قیمت. این برنامه فقط از API عمومی والکس استفاده می‌کند، پس **به کلید API نیازی نیست**. رابط کاربری فارسی است.
 
 > **هشدار:** خروجی این ابزار تخمین آماری و سیگنال تحلیل تکنیکال است و توصیه‌ی مالی نیست. هیچ سودی تضمین نمی‌شود. تحلیل احساسات خبر فقط یک واژه‌نامه‌ی کلیدواژه‌ای ساده است و بک‌تست نشده است.
 

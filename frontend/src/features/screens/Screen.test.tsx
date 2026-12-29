@@ -41,4 +41,31 @@ describe("Screen API semantics", () => {
     expect(screen.getByText(/در حال بررسی همه‌ی ارزهای والکس/)).toBeTruthy();
     resolve(response(payload));
   });
+
+  it("aborts the previous request when filters change", () => {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => {
+      signals.push(init!.signal!);
+      return new Promise(() => {});
+    }));
+    render(<Screen down={false} onAnalyze={vi.fn()} />);
+    fireEvent.change(screen.getAllByRole("combobox")[0], { target: { value: "4h" } });
+    expect(signals).toHaveLength(2);
+    expect(signals[0].aborted).toBe(true);
+    expect(signals[1].aborted).toBe(false);
+  });
+
+  it("aborts and ignores a stale response when it becomes inactive", () => {
+    let resolve!: (x: any) => void;
+    const fetcher = vi.fn((_url: string, init?: RequestInit) => {
+      expect(init?.signal).toBeTruthy();
+      return new Promise(r => { resolve = r; });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const { rerender } = render(<Screen down={false} onAnalyze={vi.fn()} active />);
+    rerender(<Screen down={false} onAnalyze={vi.fn()} active={false} />);
+    expect((fetcher.mock.calls[0][1] as RequestInit).signal?.aborted).toBe(true);
+    resolve(response(payload));
+    expect(screen.queryByText(/در حال بررسی همه‌ی ارزهای والکس/)).toBeNull();
+  });
 });

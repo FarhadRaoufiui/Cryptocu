@@ -8,7 +8,7 @@ describe('AnalysisControls', () => {
     vi.stubGlobal('fetch', vi.fn((url: string) => {
       if (url.includes('symbols-meta')) return Promise.resolve({ json: () => Promise.resolve([{ base: 'BTC', symbol: 'BTCUSDT', fa: 'بیت‌کوین' }]) });
       if (url.includes('landing-summary')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ headlines: [] }) });
-      return Promise.resolve({ ok: true, json: () => Promise.resolve({ symbol: 'BTC' }) });
+       return Promise.resolve({ ok: true, json: () => Promise.resolve({ symbol: 'BTC', score: 1, max_score: 2, reasons: [] }) });
     }));
     const onResults = vi.fn();
     render(<AnalysisControls onResults={onResults} />);

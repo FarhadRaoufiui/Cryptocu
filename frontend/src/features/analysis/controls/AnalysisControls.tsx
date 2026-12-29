@@ -1,7 +1,9 @@
 import React, { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { requestJson } from '../../../api/client';
+import { isAnalysisResponse } from '../../../api/analysis';
 
 export type AnalysisOption = 'ich' | 'news' | 'pat' | 'fc' | 'tl' | 'pa' | 'adv';
-export type AnalysisJob = { coin: string; option: AnalysisOption; data?: any; error?: string; loading?: boolean };
+export type AnalysisJob = { coin: string; option: AnalysisOption; data?: unknown; error?: string; loading?: boolean };
 export type AnalysisControlsProps = {
   onResults: (jobs: AnalysisJob[], timeframeLabel: string) => void;
   externalCoin?: string;
@@ -18,9 +20,19 @@ const URLS: Record<AnalysisOption, string> = { ich: '/api/v1/analyze', news: '/a
 const TIMES: Record<string, string> = { '1': '۱ دقیقه', '15': '۱۵ دقیقه', '60': '۱ ساعت', '240': '۴ ساعت', '480': '۸ ساعت', '720': '۱۲ ساعت', '1D': '۱ روز', '2D': '۲ روز', '3D': '۳ روز' };
 const STORAGE = 'wallex-analysis-options-v1';
 const norm = (v: string) => v.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(USDT|TMN)$/, '');
+type Meta = { base: string; symbol?: string; fa?: string };
+type Source = { name: string; count?: number };
+type Landing = { title: string; link?: string; source?: string };
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+const isMeta = (v: unknown): v is Meta => isRecord(v) && typeof v.base === 'string';
+const isMetaList = (v: unknown): v is Meta[] => Array.isArray(v) && v.every(isMeta);
+const isSource = (v: unknown): v is Source => isRecord(v) && typeof v.name === 'string' && (v.count === undefined || typeof v.count === 'number');
+const isSourceList = (v: unknown): v is Source[] => Array.isArray(v) && v.every(isSource);
+const isLanding = (v: unknown): v is { headlines: Landing[] } => isRecord(v) && Array.isArray(v.headlines)
+  && v.headlines.every(x => isRecord(x) && typeof x.title === 'string');
 
 export default function AnalysisControls({ onResults, externalCoin, onExternalCoinConsumed, children }: AnalysisControlsProps) {
-  const [catalog, setCatalog] = useState<any[]>([]);
+  const [catalog, setCatalog] = useState<Meta[]>([]);
   const [query, setQuery] = useState('');
   const [coins, setCoins] = useState<string[]>([]);
   const [timeframe, setTimeframe] = useState('1D');
@@ -32,19 +44,26 @@ export default function AnalysisControls({ onResults, externalCoin, onExternalCo
   const [dialogOpen, setDialogOpen] = useState(false);
   const [tenkan, setTenkan] = useState(9), [kijun, setKijun] = useState(26), [senkou, setSenkou] = useState(52), [shift, setShift] = useState(26);
   const [newsCount, setNewsCount] = useState('15'), [feeds, setFeeds] = useState<string[]>([]);
-  const [sources, setSources] = useState<any[]>([]), [sourceSelection, setSourceSelection] = useState<string[]>([]), [sourcesCoin, setSourcesCoin] = useState('');
+  const [sources, setSources] = useState<Source[]>([]), [sourceSelection, setSourceSelection] = useState<string[]>([]), [sourcesCoin, setSourcesCoin] = useState('');
   const [pending, setPending] = useState(false), [validationError, setValidationError] = useState('');
-  const [landing, setLanding] = useState<{ title: string; link?: string; source?: string }[] | null>(null);
+  const [landing, setLanding] = useState<Landing[] | null>(null);
   const requestId = useRef(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const sourceRequestId = useRef(0);
+  const analysisController = useRef<AbortController | null>(null);
+  const sourceController = useRef<AbortController | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => () => {
+    mounted.current = false;
+    analysisController.current?.abort();
+    sourceController.current?.abort();
+  }, []);
 
-  useEffect(() => { fetch('/api/v1/symbols-meta').then(r => r.json()).then(setCatalog).catch(() => setCatalog([])); }, []);
+  useEffect(() => { const c = new AbortController(); void requestJson('/api/v1/symbols-meta', isMetaList, c.signal).then(setCatalog).catch(e => { if (e?.name !== 'AbortError') setCatalog([]); }); return () => c.abort(); }, []);
   useEffect(() => {
-    fetch('/api/v1/landing-summary')
-      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then(d => setLanding(Array.isArray(d.headlines) ? d.headlines.slice(0, 4) : []))
-      .catch(() => setLanding(null));
+    const c = new AbortController();
+    void requestJson('/api/v1/landing-summary', isLanding, c.signal).then(d => setLanding(d.headlines.slice(0, 4))).catch(e => { if (e?.name !== 'AbortError') setLanding(null); });
+    return () => c.abort();
   }, []);
   useEffect(() => {
     if (dialogOpen) {
@@ -70,12 +89,15 @@ export default function AnalysisControls({ onResults, externalCoin, onExternalCo
     if (!selected.length || !options.length) { setValidationError(!options.length ? 'حداقل یک گزینه را تیک بزن.' : ''); return; }
     setValidationError('');
     setPending(true);
+    analysisController.current?.abort();
+    const controller = new AbortController();
+    analysisController.current = controller;
     const runId = ++requestId.current;
     const picked = options.includes('news') ? options.filter(x => x !== 'ich') : options;
     const jobs: AnalysisJob[] = selected.flatMap(coin => picked.map(option => ({ coin, option, loading: true })));
     onResults([...jobs], TIMES[timeframe] || timeframe);
     const update = (i: number, patch: Partial<AnalysisJob>) => {
-      if (runId !== requestId.current) return;
+      if (!mounted.current || runId !== requestId.current) return;
       jobs[i] = { ...jobs[i], ...patch, loading: false }; onResults([...jobs], TIMES[timeframe] || timeframe);
     };
     await Promise.all(jobs.map(async (job, i) => {
@@ -87,23 +109,26 @@ export default function AnalysisControls({ onResults, externalCoin, onExternalCo
           if (sourceSelection.length && sourcesCoin === job.coin && (!fromSuggestion || sourcesCoin === job.coin)) url += `&sources=${encodeURIComponent(sourceSelection.join(','))}`;
           if (feeds.length) url += `&feeds=${encodeURIComponent(feeds.join(','))}`;
         }
-        const r = await fetch(url), data = await r.json();
-        if (!r.ok) update(i, { error: data.error || 'خطا' }); else update(i, { data });
-      } catch { update(i, { error: 'ارتباط با برنامه برقرار نشد.' }); }
+        const data = await requestJson(url, value => isAnalysisResponse(job.option, value), controller.signal);
+        update(i, { data });
+      } catch (e) { if (controller.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) return; update(i, { error: e instanceof Error ? e.message : 'ارتباط با برنامه برقرار نشد.' }); }
     }));
-    if (runId === requestId.current) setPending(false);
+    if (mounted.current && runId === requestId.current) setPending(false);
   }
   const submit = (e: FormEvent) => { e.preventDefault(); const c = norm(query); if (c) add(c); setQuery(''); run(c ? [...coins, ...(coins.includes(c) ? [] : [c])] : coins); };
   async function loadSources(coin = coins[0], feedList = feeds) {
     if (!coin) return;
     const request = ++sourceRequestId.current;
+    sourceController.current?.abort();
+    const controller = new AbortController();
+    sourceController.current = controller;
     setSourcesCoin('');
     try {
-      const r = await fetch(`/api/v1/news-sources?symbol=${encodeURIComponent(coin + 'USDT')}${feedList.length ? `&feeds=${encodeURIComponent(feedList.join(','))}` : ''}`);
-      const x = await r.json();
+      const x = await requestJson(`/api/v1/news-sources?symbol=${encodeURIComponent(coin + 'USDT')}${feedList.length ? `&feeds=${encodeURIComponent(feedList.join(','))}` : ''}`, isSourceList, controller.signal);
       if (request !== sourceRequestId.current || coin !== coins[0]) return;
       setSources(Array.isArray(x) ? x : []); setSourceSelection([]); setSourcesCoin(coin);
     } catch {
+      if (controller.signal.aborted) return;
       if (request !== sourceRequestId.current || coin !== coins[0]) return;
       setSources([]); setSourceSelection([]); setSourcesCoin(coin);
     }

@@ -3,9 +3,20 @@
 **Input**: [Design documents](./)  
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/frontend-api.md
 
+## Current verification status
+
+The legacy UI remains the default; React is opt-in while parity is incomplete.
+Offline synthetic fixtures exercise all seven analysis endpoints, selected
+legacy/React request flows, canvas rendering and basic desktop/mobile navigation.
+An isolated installed wheel serves the SPA and shared assets. These checks do
+not establish full visual, behavioral or accessibility parity: manual chart
+drawing has no keyboard alternative, modal focus is not trapped, and additional
+empty/error/edge-case and tab-by-tab comparisons are still needed. No live
+Wallex validation or standalone frontend lint command is included.
+
 ## Phase 1: Setup
 - [ ] T001 Inventory current `index.html`, tab templates, `static/js/app.js`, CSS, fonts, route handlers, and `docs/tabs/`; record exact flows and fixtures.
-- [ ] T002 [P] Initialize the pinned React/TypeScript frontend package and lockfile without changing backend behavior.
+- [x] T002 [P] Initialize the pinned React/TypeScript frontend package and lockfile without changing backend behavior.
 - [ ] T003 [P] Configure strict TypeScript, lint, production build, test runner, and browser test runner.
 - [ ] T004 [P] Create fixture helpers and baseline snapshots for success, empty, loading, and Persian error payloads.
 
@@ -13,7 +24,7 @@
 - [ ] T005 Write typed API contract tests from `contracts/frontend-api.md` before implementing clients.
 - [ ] T006 Implement shared API client, abort/latest-request handling, error mapping, and typed `RequestState`.
 - [ ] T007 Implement app shell, RTL document setup, tab state, shared loading/error/empty/status components, and preserved font/style loading.
-- [ ] T008 Add Flask/package integration test proving the built frontend and assets are served after installation.
+- [x] T008 Add Flask/package integration test proving the built frontend and assets are served after installation.
 
 ## Phase 3: User Story 1 — parity (P1)
 ### Tests first
@@ -34,7 +45,7 @@
 ## Phase 5: User Story 3 — maintainable typed delivery (P2)
 - [ ] T019 [P] [US3] Add strict typed models for every captured API response and compile-time boundary tests.
 - [ ] T020 [P] [US3] Add component tests for shared states and each feature's critical render paths.
-- [ ] T021 [US3] Configure production output and Flask integration; update package-data/build scripts and docs.
+- [x] T021 [US3] Configure production output and Flask integration; update package-data/build scripts and docs.
 - [ ] T022 [US3] Update `docs/tabs/` for any changed request flow and add contributor frontend commands.
 
 ## Phase 6: Cutover and polish

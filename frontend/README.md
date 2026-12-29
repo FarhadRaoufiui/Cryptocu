@@ -1,9 +1,9 @@
 # React/TypeScript migration — work in progress
 
-This frontend is **not yet a replacement for the Flask UI**. Flask continues
-to serve the existing interface at `/`. Do not deploy this implementation as
-the production interface until the parity and package checks in
-`specs/002-react-typescript-migration/tasks.md` are complete.
+This frontend is **not yet a replacement for the Flask UI**. Flask serves the
+existing interface at `/` by default. React is available for evaluation only
+through `WALLEX_REACT_UI=1`; do not make it the production default until the
+parity checks in `specs/002-react-typescript-migration/tasks.md` are complete.
 
 Requires Node.js 22.22.2 or newer and Python as described in the root README.
 In one terminal start Flask on `127.0.0.1:5000`; in another:
@@ -16,8 +16,20 @@ npm run dev
 
 Vite proxies `/api`, `/static`, and `/docs` to the Flask server. The development
 server is not a production server. The build command emits ignored files into
-`src/wallex_bot/static/spa/`; neither Flask serving nor Python distribution
-packaging has been switched to those files.
+`src/wallex_bot/static/spa/`. To exercise the same-origin Flask integration:
+
+```sh
+npm run build
+cd ..
+WALLEX_REACT_UI=1 wallex-bot
+```
+
+An absent build produces a Persian 503 response instead of falling back.
+Build the frontend *before* building a Python wheel so the generated SPA assets
+are included. Remove the generated `build/` directory before rebuilding the
+wheel so setuptools cannot retain obsolete hashed assets. From the repository
+root, verify a built wheel in isolation with
+`python scripts/verify_wheel.py path/to/wallex_bot-*.whl`.
 
 ```sh
 npm run typecheck
@@ -27,7 +39,8 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Before cutover, complete typed API models and validation, fixture-backed
-coverage of all existing flows and charts, stale-request and accessibility
-checks, mobile/desktop browser parity checks, and the Flask/wheel integration.
-Keep the existing risk warnings and hypothetical-short limitations visible.
+The browser tests intercept API traffic and use synthetic data; they do not
+establish full feature or visual parity. Before cutover, complete contract and
+malformed-response coverage, keyboard access to manual chart drawing, modal
+focus handling, and the remaining tab-by-tab comparisons. Keep the existing
+risk warnings and hypothetical-short limitations visible.

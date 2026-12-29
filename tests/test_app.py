@@ -94,6 +94,90 @@ def test_index_serves_page(client):
     assert r.status_code == 200 and b"<html" in r.data.lower()
 
 
+def test_react_ui_is_opt_in_and_reports_missing_build(monkeypatch, tmp_path, client):
+    monkeypatch.setenv("WALLEX_REACT_UI", "1")
+    monkeypatch.setattr(appmod.app, "static_folder", str(tmp_path))
+    r = client.get("/")
+    assert r.status_code == 503
+    assert "رابط کاربری React" in r.get_data(as_text=True)
+
+
+def test_react_ui_serves_entrypoint_and_hashed_assets(monkeypatch, tmp_path, client):
+    spa = tmp_path / "spa"
+    assets = spa / "assets"
+    assets.mkdir(parents=True)
+    (spa / "index.html").write_text(
+        '<script type="module" src="/static/spa/assets/app-123.js"></script>'
+        '<link rel="stylesheet" href="/static/spa/assets/app-123.css">',
+        encoding="utf-8",
+    )
+    (assets / "app-123.js").write_text("console.log('fixture');", encoding="utf-8")
+    (assets / "app-123.css").write_text("body{color:green}", encoding="utf-8")
+    monkeypatch.setenv("WALLEX_REACT_UI", "1")
+    monkeypatch.setattr(appmod.app, "static_folder", str(tmp_path))
+
+    assert client.get("/").status_code == 200
+    assert client.get("/static/spa/assets/app-123.js").data == b"console.log('fixture');"
+    assert client.get("/static/spa/assets/app-123.css").content_type.startswith("text/css")
+    assert client.get("/static/spa/assets/missing-999.js").status_code == 404
+
+
+def test_legacy_ui_wins_when_react_build_exists(monkeypatch, tmp_path, client):
+    spa = tmp_path / "spa"
+    spa.mkdir()
+    (spa / "index.html").write_text("REACT FIXTURE", encoding="utf-8")
+    monkeypatch.setattr(appmod.app, "static_folder", str(tmp_path))
+    monkeypatch.delenv("WALLEX_REACT_UI", raising=False)
+    assert b"REACT FIXTURE" not in client.get("/").data
+
+
+def test_react_flag_is_evaluated_per_request(monkeypatch, tmp_path, client):
+    spa = tmp_path / "spa"
+    spa.mkdir()
+    (spa / "index.html").write_text("REACT FIXTURE", encoding="utf-8")
+    monkeypatch.setattr(appmod.app, "static_folder", str(tmp_path))
+    monkeypatch.setenv("WALLEX_REACT_UI", "0")
+    assert b"REACT FIXTURE" not in client.get("/").data
+    monkeypatch.setenv("WALLEX_REACT_UI", "on")
+    assert client.get("/").data == b"REACT FIXTURE"
+
+
+def test_react_ui_does_not_change_api_or_docs(monkeypatch, client):
+    monkeypatch.setenv("WALLEX_REACT_UI", "1")
+    assert client.get("/api/v1/symbols").status_code == 200
+    assert client.get("/docs").status_code == 200
+
+
+def test_frontend_assets_are_served_without_falling_through_to_an_api_route(client):
+    """The SPA entrypoint and its bundled assets are separate HTTP contracts.
+
+    Keep this coverage close to the route tests: a frontend migration must not
+    accidentally turn missing/static assets into JSON API responses (or vice
+    versa).
+    """
+    assert client.get("/static/css/style.css").status_code == 200
+    assert client.get("/static/js/app.js").status_code == 200
+    assert client.get("/static/css/style.css").content_type.startswith("text/css")
+    assert client.get("/static/js/app.js").content_type.startswith("text/javascript")
+
+
+def test_api_documentation_routes_remain_available_during_frontend_migration(client):
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert docs.content_type.startswith("text/html")
+    assert b"/openapi.json" in docs.data
+
+    spec = client.get("/openapi.json")
+    assert spec.status_code == 200
+    assert spec.is_json
+    assert spec.get_json()["openapi"].startswith("3.")
+
+
+def test_unknown_frontend_path_does_not_mask_api_not_found(client):
+    response = client.get("/api/v1/not-a-route")
+    assert response.status_code == 404
+
+
 def test_static_font_is_served(client):
     assert client.get("/static/fonts/BYekan.woff").status_code == 200
 

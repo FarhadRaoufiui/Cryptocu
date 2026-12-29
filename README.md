@@ -74,6 +74,14 @@ The code is a `src`-layout package. All modules below live in `src/wallex_bot/` 
 | `scripts/` | Command-line tools: `check.py`, `pattern_backtest.py`, `advice_backtest.py`, `update_test_badge.py` (refreshes the test badge in this README), `build_pages.py` (GitHub Pages) and research experiments (outputs go to the git-ignored `results/`) |
 | `tests/` | Pytest test suite (pytest config lives in `pyproject.toml`) |
 
+The React/TypeScript interface in [`frontend/`](frontend/README.md) is opt-in;
+the legacy interface remains the default. Build it with `npm ci && npm run
+build` from `frontend/`, then set `WALLEX_REACT_UI=1` before starting Flask.
+The build output is packaged into wheels but is intentionally not committed.
+If the flag is enabled without a build, `/` returns a Persian setup error
+instead of silently falling back to the legacy UI. API and `/docs` routes are
+unchanged.
+
 ### Getting started
 
 Requirements: Python 3.9+ and internet access to `api.wallex.ir`.

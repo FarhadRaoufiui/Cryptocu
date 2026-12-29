@@ -1,0 +1,21 @@
+{
+  "errors": [],
+  "categories": { "fa": "منابع خبری فارسی", "market": "بازار جهانی" },
+  "assets": [{
+    "title": "دلار آزاد",
+    "price": 65000,
+    "unit": "تومان",
+    "rsi": 57.4,
+    "weights": { "fa": 0.5, "market": 0.5 },
+    "news": { "pos": 2, "neg": 1, "neutral": 3, "label": "positive", "categories": {
+      "fa": { "label": "positive", "pos": 2, "neg": 0, "neutral": 1 },
+      "market": { "label": "neutral", "pos": 0, "neg": 1, "neutral": 2 }
+    }},
+    "horizons": [{
+      "days": 30, "label": "۱ ماه", "target_date": "2027-01-29", "enough_data": true,
+      "expected": 67000, "expected_change_pct": 3.1, "low": 62000, "high": 72000, "verdict": "bullish",
+      "plan": { "entry_kind": "limit", "entry": 64000, "target": 70000, "target_pct": 9.4, "stop": 61000, "stop_pct": -4.7, "rr": 2.0 }
+    }]
+  }],
+  "headlines": [{ "category": "fa", "title": "خبر فارسی نمونه", "link": "https://example.test/news", "source": "منبع" }]
+}

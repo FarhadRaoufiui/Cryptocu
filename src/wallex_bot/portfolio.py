@@ -12,6 +12,7 @@ Sizing is based on past behaviour of the Ichimoku signal on each coin; it is
 not a promise of profit.
 """
 import math
+from decimal import Decimal, ROUND_DOWN
 
 PROFILES = ("aggressive", "balanced", "low_risk")
 LABELS = {"aggressive": "پرریسک", "balanced": "منطقی", "low_risk": "کم‌ریسک‌ترین"}
@@ -117,8 +118,44 @@ def min_buy_usdt(price, market):
 
 def round_qty(qty, step):
     """Round quantity down to `step` decimals (Wallex stepSize = decimals)."""
-    f = 10 ** max(0, int(step))
-    return math.floor(qty * f + 1e-9) / f
+    places = max(0, int(step))
+    quantum = Decimal(1).scaleb(-places)
+    return float(Decimal(str(qty)).quantize(quantum, rounding=ROUND_DOWN))
+
+
+def _step_decimals(market):
+    try:
+        return int((market or {}).get("stepSize", 8))
+    except (TypeError, ValueError):
+        return 8
+
+
+def _rounded_order(amount, price, market):
+    """Return (quantity, spent) for an amount, rounded to market precision."""
+    step = _step_decimals(market)
+    amount_d = Decimal(str(amount))
+    price_d = Decimal(str(price))
+    quantum = Decimal(1).scaleb(-max(0, step))
+    qty_d = (amount_d / price_d).quantize(quantum, rounding=ROUND_DOWN)
+    return float(qty_d), float(qty_d * price_d)
+
+
+def _meets_minimums(qty, spent, market):
+    """Check Wallex minimums against the actual, rounded order."""
+    market = market or {}
+    try:
+        min_qty = float(market.get("minQty") or 0)
+    except (TypeError, ValueError):
+        min_qty = 0.0
+    try:
+        min_notional = float(market.get("minNotional") or MIN_NOTIONAL)
+    except (TypeError, ValueError):
+        min_notional = MIN_NOTIONAL
+    return (
+        Decimal(str(qty)) > 0
+        and Decimal(str(qty)) >= Decimal(str(min_qty))
+        and Decimal(str(spent)) >= Decimal(str(min_notional))
+    )
 
 
 # --- profile selection -------------------------------------------------------
@@ -200,10 +237,20 @@ def _positions(picked, investable, cap, markets, budget_usdt, rate, profile="bal
     markets = markets or {}
     while items:
         weights = capped_weights([s for _, s in items], cap)
+        symbol_counts = {}
+        for r, _ in items:
+            symbol_counts[r["symbol"]] = symbol_counts.get(r["symbol"], 0) + 1
         keep = []
         for (r, _), w in zip(items, weights):
             price = r["price"]
-            if w * investable >= min_buy_usdt(price, markets.get(r["symbol"])):
+            amount = w * investable
+            if profile != "aggressive":
+                # The concentration cap is a fraction of the total budget,
+                # not of the reduced investable amount.  Do not redistribute
+                # a filtered position into another coin.
+                amount = min(amount, cap * budget_usdt / symbol_counts[r["symbol"]])
+            qty, spent = _rounded_order(amount, price, markets.get(r["symbol"]))
+            if _meets_minimums(qty, spent, markets.get(r["symbol"])):
                 keep.append((r, _))
         if len(keep) == len(items):
             break
@@ -214,21 +261,18 @@ def _positions(picked, investable, cap, markets, budget_usdt, rate, profile="bal
     if not items:
         return out, leftover
     weights = capped_weights([s for _, s in items], cap)
+    symbol_counts = {}
+    for r, _ in items:
+        symbol_counts[r["symbol"]] = symbol_counts.get(r["symbol"], 0) + 1
     for (r, _), w in zip(items, weights):
         market = markets.get(r["symbol"]) or {}
-        try:
-            step = int(market.get("stepSize", 8))
-        except (TypeError, ValueError):
-            step = 8
         price = r["price"]
         amount = w * investable
-        qty = round_qty(amount / price, step)
-        if qty <= 0:
+        if profile != "aggressive":
+            amount = min(amount, cap * budget_usdt / symbol_counts[r["symbol"]])
+        qty, spent = _rounded_order(amount, price, market)
+        if not _meets_minimums(qty, spent, market):
             continue
-        spent = qty * price
-        if spent > amount + 1e-6:
-            qty = round_qty(amount / price, step)
-            spent = qty * price
         leftover -= spent
         row_direction = r.get("_direction", direction)
         out.append({
@@ -237,7 +281,7 @@ def _positions(picked, investable, cap, markets, budget_usdt, rate, profile="bal
             "weight_pct": 100 * spent / budget_usdt,
             "amount_usdt": spent,
             "amount_tmn": spent * rate if rate else None,
-            "quantity": qty, "step": step,
+            "quantity": qty, "step": _step_decimals(market),
             "expected_pct": r["expected_pct"], "upside_p90_pct": r["upside_p90_pct"],
             "downside_p10_pct": r["downside_p10_pct"],
             "hist_pct": r["hist_pct"], "hist_n": r["hist_n"], "potential": r["potential"],

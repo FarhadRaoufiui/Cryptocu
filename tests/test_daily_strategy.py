@@ -55,3 +55,27 @@ def test_backtest_runs_and_wins_in_uptrend():
     res = backtest(candles)
     assert res["max_dd_pct"] >= 0
     assert res["total_pct"] > 0
+
+
+def test_backtest_marks_open_position_to_market_for_drawdown():
+    n = MIN_CANDLES + 4
+    closes = [100.0 + i * 0.2 for i in range(n)]
+    closes[-3:] = [200.0, 300.0, 150.0]
+    candles = [
+        {"t": i, "o": p, "h": p + 1, "l": 50.0, "c": p, "v": 1000.0}
+        for i, p in enumerate(closes)
+    ]
+    candles[-3]["v"] = 2000.0
+
+    result = backtest(candles, fee=0.002, slippage=0.001)
+
+    assert result["n"] == 1
+    assert result["trades"][0]["reason"] == "open"
+    assert result["total_pct"] < 0
+    # The 300 close is a marked peak; the subsequent 150 close must count in DD,
+    # with the same slippage and fees as the eventual close.
+    trade = result["trades"][0]
+    entry = candles[-3]["c"] * (1 + 0.001)
+    peak = 1 + trade["size"] * ((candles[-2]["c"] * (1 - 0.001) / entry - 1) - 2 * 0.002)
+    final = 1 + trade["size"] * trade["ret"]
+    assert result["max_dd_pct"] == pytest.approx(100 * (1 - final / peak))

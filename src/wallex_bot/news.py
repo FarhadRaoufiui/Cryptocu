@@ -3,11 +3,15 @@
 Headline sentiment is a keyword lexicon on titles only. It is rough and has NOT
 been backtested.
 """
+import http.client
+import ipaddress
 import re
+import socket
+import ssl
 import time
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
-from urllib.parse import urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 import requests
 
@@ -139,6 +143,113 @@ def _get(url, params=None, timeout=20):
     return items
 
 
+_USER_MAX_BYTES = 2 * 1024 * 1024
+_USER_MAX_REDIRECTS = 5
+_NAT64 = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64:ff9b:1::/48"))
+_SPECIAL_V6 = (ipaddress.ip_network("2002::/16"), ipaddress.ip_network("2001::/32"))
+
+
+def _public_addresses(host, port):
+    """Resolve once and reject every address that is not genuinely public."""
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        addresses = [literal]
+    else:
+        try:
+            addresses = [ipaddress.ip_address(row[4][0])
+                         for row in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
+        except (OSError, ValueError):
+            raise requests.RequestException("feed DNS lookup failed")
+    def safe(address):
+        return (
+            address.is_global and not address.is_reserved and not address.is_multicast
+            and not getattr(address, "is_site_local", False)
+            and not any(address.version == 6 and address in network
+                        for network in _NAT64 + _SPECIAL_V6)
+            and not (address.version == 6 and address.ipv4_mapped
+                     and not safe(address.ipv4_mapped))
+        )
+    if not addresses or any(not safe(address) for address in addresses):
+        raise requests.RequestException("feed address is not public")
+    return addresses
+
+
+def _user_request(url, timeout):
+    """Make one request without proxies, connecting to the already checked IP."""
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in url) or any(ch.isspace() for ch in url):
+        raise requests.RequestException("invalid feed URL")
+    try:
+        parsed = urlparse(url)
+        host = parsed.hostname
+        port = parsed.port
+    except (ValueError, UnicodeError) as exc:
+        raise requests.RequestException("invalid feed URL") from exc
+    if parsed.scheme not in ("http", "https") or not host or "@" in parsed.netloc:
+        raise requests.RequestException("invalid feed URL")
+    try:
+        host_ascii = host.encode("idna").decode("ascii")
+    except UnicodeError as exc:
+        raise requests.RequestException("invalid feed host") from exc
+    port = port or (443 if parsed.scheme == "https" else 80)
+    addresses = _public_addresses(host_ascii, port)
+    address = addresses[0]
+    try:
+        sock = socket.create_connection((str(address), port), timeout=timeout)
+    except OSError as exc:
+        raise requests.RequestException(str(exc)) from exc
+    try:
+        if parsed.scheme == "https":
+            context = ssl.create_default_context()
+            sock = context.wrap_socket(sock, server_hostname=host_ascii)
+        target = quote(parsed.path or "/", safe="/%:@!$&'()*+,;=-._~")
+        if parsed.query:
+            target += "?" + quote(parsed.query, safe="=&%:@!$'()*+,;/-._~")
+        sock.sendall(("GET " + target + " HTTP/1.1\r\nHost: " +
+                      ("[" + host_ascii + "]" if ":" in host_ascii else host_ascii) +
+                      (f":{port}" if parsed.port else "") +
+                      "\r\nConnection: close\r\nUser-Agent: " +
+                      HEADERS["User-Agent"] + "\r\n\r\n").encode("ascii"))
+        response = http.client.HTTPResponse(sock)
+        response.begin()
+        body = response.read(_USER_MAX_BYTES + 1)
+        if len(body) > _USER_MAX_BYTES:
+            raise requests.RequestException("feed response too large")
+        return response.status, {k.lower(): v for k, v in response.getheaders()}, body
+    except (OSError, ssl.SSLError, http.client.HTTPException) as exc:
+        raise requests.RequestException(str(exc)) from exc
+    finally:
+        sock.close()
+
+
+def _get_user_feed(url, timeout=20):
+    current = url
+    for _ in range(_USER_MAX_REDIRECTS + 1):
+        status, headers, body = _user_request(current, timeout)
+        if status in (301, 302, 303, 307, 308):
+            location = headers.get("location")
+            if not location:
+                raise requests.RequestException("feed redirect missing location")
+            try:
+                next_url = urljoin(current, location)
+            except (ValueError, UnicodeError) as exc:
+                raise requests.RequestException("invalid feed redirect") from exc
+            if urlparse(current).scheme == "https" and urlparse(next_url).scheme != "https":
+                raise requests.RequestException("insecure feed redirect")
+            current = next_url
+            continue
+        if status < 200 or status >= 300:
+            raise requests.RequestException(f"feed returned HTTP {status}")
+        items = _parse(body)
+        host = urlparse(current).netloc
+        for item in items:
+            item["source"] = item["source"] or host
+        return items
+    raise requests.RequestException("too many feed redirects")
+
+
 def _collect(name, ticker, feeds=(), timeout=20):
     """All items (Google News + extra feeds), newest first, de-duplicated by title. Returns (items, errors)."""
     query = f'"{name}" OR {ticker} crypto when:7d'
@@ -150,9 +261,13 @@ def _collect(name, ticker, feeds=(), timeout=20):
         errors.append("دریافت اخبار گوگل ناموفق بود.")
     for url in feeds:
         try:
-            items += _get(url, None, timeout)
-        except (requests.RequestException, ET.ParseError):
-            errors.append(f"دریافت فید {urlparse(url).netloc} ناموفق بود.")
+            items += _get_user_feed(url, timeout)
+        except (requests.RequestException, ET.ParseError, ValueError, UnicodeError):
+            try:
+                host = urlparse(url).netloc
+            except (ValueError, UnicodeError):
+                host = url
+            errors.append(f"دریافت فید {host} ناموفق بود.")
     seen, unique = set(), []
     for it in sorted(items, key=lambda x: x["ts"], reverse=True):
         key = re.sub(r"\W+", " ", it["title"].lower())[:80]

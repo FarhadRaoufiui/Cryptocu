@@ -19,6 +19,7 @@
 - `/api/v1/downside` در `app.py` همان `_screen_response("down", _downside_cache)` را با کش مستقل `_downside_cache` صدا می‌زند (کلید `(drift, days, filter)`، انقضای ۳۰۰ ثانیه).
 - اعتبارسنجی پارامترها و کدهای خطا دقیقاً مثل تب صعودی است: `400` برای پارامتر نامعتبر (از جمله `hours` خارج از ۱، ۴، ۶، ۱۲)، `502` برای خطای والکس.
 - پاسخ همان ساختار را دارد: `drift`، `days`، `hours`، `unit`، `filter`، `horizons`، `intraday_horizons`، `total`، `screened`، `errors` و `rows` بریده‌شده به `limit`.
+- خطای دریافت کندل یک بازار یا قیمت بسته‌شدن نامعتبر، در `errors` شمرده می‌شود و غربال سایر بازارها ادامه می‌یابد.
 
 ## ۳. فرایند غربال (`upside.py` → `screen(direction="down")`)
 

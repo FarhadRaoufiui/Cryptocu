@@ -11,6 +11,9 @@ showed an edge at this horizon on its own history; everything else is skipped.
 This is a screen on past behaviour, not a promise of profit.
 """
 from concurrent.futures import ThreadPoolExecutor
+import math
+
+import requests
 
 from wallex_bot.advice import advise, summary as advice_summary
 from wallex_bot.forecast import forecast
@@ -68,6 +71,9 @@ def screen_one(symbol, base, fa, candles, days=7, drift="none", strict=True, dir
     down = direction == "down"
     bars = hours if hours is not None else days
     closes = [c["c"] for c in candles]
+    if any(not isinstance(close, (int, float)) or not math.isfinite(close) or close <= 0
+           for close in closes):
+        raise ValueError("candle closes must be finite and positive")
     if len(candles) < MIN_CANDLES or not is_tradable(closes):
         return None
     # Pipeline, broad to narrow: 1) Ichimoku trend, 2) RSI momentum, 3) price action.
@@ -194,7 +200,7 @@ def screen(markets, fetch=None, n_workers=8, days=7, drift="none", strict=True, 
         sym, base, fa = item
         try:
             return screen_one(sym, base, fa, fetch(sym), days, drift, strict, direction, hours) or "skip"
-        except (ValueError, RuntimeError, KeyError, IndexError, TypeError):
+        except (requests.RequestException, ValueError, RuntimeError, KeyError, IndexError, TypeError):
             return "error"
 
     rows, skipped, errors = [], 0, 0

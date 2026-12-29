@@ -155,7 +155,14 @@ def backtest(candles, fee=0.002, slippage=0.001):
             size = position_size(entry, stop)
             if size > 0:
                 pos = {"entry": entry, "stop": stop, "size": size, "t": candles[i]["t"]}
-        curve.append(equity)
+        # Mark open positions at each day's close.  Use the same hypothetical
+        # exit costs as the eventual close so drawdown reflects executable
+        # equity, while leaving realized trade and final-equity semantics intact.
+        marked = equity
+        if pos:
+            mark = c[i] * (1 - slippage)
+            marked *= 1 + pos["size"] * ((mark / pos["entry"] - 1) - 2 * fee)
+        curve.append(marked)
     if pos:  # close the still-open trade at the last close
         px = c[-1] * (1 - slippage)
         ret = (px / pos["entry"] - 1) - 2 * fee

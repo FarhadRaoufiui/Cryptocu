@@ -270,3 +270,63 @@ def test_balanced_short_prefers_positive_position_returns():
     rows.append(row("wrong", potential=100, expected_pct=1))
     picked = _pick(rows, "balanced", "down")
     assert {r["base"] for r, _ in picked} == {"0", "1", "2"}
+
+
+@pytest.mark.parametrize("profile,cap", [("balanced", 25), ("low_risk", 15)])
+def test_non_aggressive_cap_is_relative_to_total_budget_after_minimum_filtering(profile, cap):
+    rows = [
+        row("A", potential=0.9, price=1),
+        row("B", potential=0.8, price=1),
+        row("C", potential=0.7, price=1),
+    ]
+    markets = dict(mk(r["base"], minNotional=1) for r in rows)
+    markets["CUSDT"]["minNotional"] = 31
+    portfolio = build(rows=rows, amount=100, currency="USDT", markets=markets)["portfolios"][profile]
+
+    assert portfolio["positions"]
+    assert "C" not in {p["base"] for p in portfolio["positions"]}
+    assert all(p["amount_usdt"] <= cap + 1e-9 for p in portfolio["positions"])
+
+
+def test_minimums_are_checked_again_after_quantity_rounding():
+    rows = [row("A", price=1, potential=0.9)]
+    markets = dict([mk("A", minNotional=1.05, minQty=1e-6, stepSize=0)])
+    portfolio = build(rows=rows, amount=1.1, currency="USDT", markets=markets)["portfolios"]["aggressive"]
+
+    assert portfolio["positions"] == []
+
+
+def test_min_qty_is_checked_after_quantity_rounding():
+    rows = [row("A", price=1, potential=0.9)]
+    markets = dict([mk("A", minNotional=1, minQty=2.5, stepSize=0)])
+    portfolio = build(rows=rows, amount=2.5, currency="USDT", markets=markets)["portfolios"]["aggressive"]
+
+    assert portfolio["positions"] == []
+
+
+def test_malformed_step_size_uses_default_in_output():
+    rows = [row("A", price=1, potential=0.9)]
+    markets = dict([mk("A", stepSize="not-an-int")])
+    position = build(rows=rows, amount=10, currency="USDT", markets=markets)["portfolios"]["aggressive"]["positions"][0]
+
+    assert position["step"] == 8
+
+
+def test_decimal_order_sizing_does_not_lose_exact_quantity_to_float_division():
+    rows = [row("A", price=0.1, potential=0.9)]
+    markets = dict([mk("A", minNotional=0.3, minQty=1, stepSize=0)])
+    position = build(rows=rows, amount=0.3, currency="USDT", markets=markets)["portfolios"]["aggressive"]["positions"][0]
+
+    assert position["quantity"] == 3
+    assert position["amount_usdt"] == pytest.approx(0.3)
+
+
+@pytest.mark.parametrize("profile,cap", [("balanced", 25), ("low_risk", 15)])
+def test_both_directions_share_the_per_coin_cap(profile, cap):
+    long = row("A", potential=0.9, price=1)
+    short = row("A", potential=0.8, price=1, expected_pct=-1)
+    out = build_all(([long], [short]), 100, "USDT", None, direction="both")
+    positions = out["portfolios"][profile]["positions"]
+
+    assert {p["direction"] for p in positions} == {"long", "short"}
+    assert sum(p["amount_usdt"] for p in positions) <= cap + 1e-9

@@ -1,6 +1,7 @@
 import math
 
 import pytest
+import requests
 
 from wallex_bot.upside import HORIZONS, INTRADAY_HORIZONS, drift_pct, rsi, screen, screen_one
 
@@ -58,6 +59,32 @@ def test_screen_sorts_and_counts_errors():
     assert [r["symbol"] for r in rows] == ["AUSDT"]
     # BUSDT (bearish) and CUSDT (too few candles) are skipped; DUSDT's failed fetch is an error
     assert skipped == 2 and errors == 1
+
+
+def test_screen_counts_request_errors_per_market_and_keeps_healthy_rows():
+    markets = {
+        "AUSDT": {"quoteAsset": "USDT", "baseAsset": "A", "faBaseAsset": "ا"},
+        "BUSDT": {"quoteAsset": "USDT", "baseAsset": "B", "faBaseAsset": "ب"},
+    }
+
+    def fetch(sym):
+        if sym == "BUSDT":
+            raise requests.RequestException("temporary network failure")
+        return RISING
+
+    rows, skipped, errors = screen(markets, fetch=fetch, n_workers=2)
+    assert [r["symbol"] for r in rows] == ["AUSDT"]
+    assert skipped == 0 and errors == 1
+
+
+@pytest.mark.parametrize("bad_close", [0, -1, float("nan"), float("inf"), -float("inf")])
+def test_screen_counts_invalid_close_as_error(bad_close):
+    candles = [dict(c) for c in RISING]
+    candles[-1]["c"] = bad_close
+    markets = {"AUSDT": {"quoteAsset": "USDT", "baseAsset": "A", "faBaseAsset": "ا"}}
+
+    rows, skipped, errors = screen(markets, fetch=lambda _: candles, n_workers=1)
+    assert rows == [] and skipped == 0 and errors == 1
 
 
 def test_trend_mode_shifts_band_up_versus_no_trend():
